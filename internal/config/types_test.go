@@ -25,6 +25,11 @@ func clearConfigEnv(t *testing.T) {
 		"UNIGET_CACHERETENTION",
 		"UNIGET_CACHEDIRECTORY",
 		"UNIGET_VERIFY_IMAGE_SIGNATURE",
+		// XDG directories are inputs for user mode. Isolate them so tests
+		// do not depend on the environment running the tests.
+		"XDG_CACHE_HOME",
+		"XDG_STATE_HOME",
+		"XDG_CONFIG_HOME",
 	} {
 		t.Setenv(name, "")
 	}
