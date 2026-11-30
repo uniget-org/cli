@@ -43,11 +43,11 @@ func DockerIsAvailable() bool {
 func GetFirstLayerFromDockerImage(cli *client.Client, ref *ToolRef, p tui.ProgressReader, callback func(reader io.ReadCloser) error) error {
 	logging.Tracef("Getting first layer for %s using docker", ref)
 
-	shaString, err := GetFirstLayerShaFromRegistry(ref)
+	layerInfo, err := GetFirstLayerShaFromRegistry(ref)
 	if err != nil {
 		return fmt.Errorf("failed to get first layer sha: %s", err)
 	}
-	sha := shaString[7:]
+	sha := layerInfo.Digest[7:]
 
 	err = ReadDockerImage(cli, ref.String(), p, func(reader io.ReadCloser) error {
 		err := UnpackLayerFromDockerImage(reader, sha, func(blob io.ReadCloser) error {

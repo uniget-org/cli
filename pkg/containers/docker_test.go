@@ -52,11 +52,11 @@ func TestReadFirstLayerFromDockerImage(t *testing.T) {
 		}
 	}
 
-	shaString, err := GetFirstLayerShaFromRegistry(toolRef)
+	layerInfo, err := GetFirstLayerShaFromRegistry(toolRef)
 	if err != nil {
 		t.Fatalf("failed to get first layer sha: %s", err)
 	}
-	sha := shaString[7:]
+	sha := layerInfo.Digest[7:]
 
 	err = ReadDockerImage(cli, image, tui.NewProgressReader(nil, nil), func(reader io.ReadCloser) error {
 		err := UnpackLayerFromDockerImage(reader, sha, func(reader io.ReadCloser) error {

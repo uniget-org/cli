@@ -42,6 +42,27 @@ func TestNewToolRefKey(t *testing.T) {
 	}
 }
 
+func TestCompressionString(t *testing.T) {
+	tests := []struct {
+		name        string
+		compression Compression
+		expected    string
+	}{
+		{name: "none", compression: CompressionNone, expected: "none"},
+		{name: "gzip", compression: CompressionGzip, expected: "gzip"},
+		{name: "zstd", compression: CompressionZstd, expected: "zstd"},
+		{name: "unknown", compression: Compression(42), expected: "unknown compression 42"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.compression.String(); got != tt.expected {
+				t.Errorf("expected %q, got %q", tt.expected, got)
+			}
+		})
+	}
+}
+
 func TestGetRef(t *testing.T) {
 	registry := "foo.com"
 	imageRepository := "b"

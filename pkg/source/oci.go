@@ -41,7 +41,7 @@ func (d *OciBackend) GetFromRegistry(source *Source, p tui.ProgressReader, callb
 	defer rc.Close(ctx, r)
 
 	logging.Debugf("Pulling %s", r)
-	err = containers.GetFirstLayerFromRegistryRaw(ctx, rc, r, p, func(reader io.ReadCloser) error {
+	err = containers.GetFirstLayerFromRegistryRaw(ctx, rc, r, p, func(layerInfo containers.LayerInfo, reader io.ReadCloser) error {
 		err := callback(reader)
 		if err != nil {
 			return fmt.Errorf("failed to execute callback: %w", err)

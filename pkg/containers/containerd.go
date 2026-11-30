@@ -38,11 +38,11 @@ func ContainerdIsAvailable() bool {
 }
 
 func GetFirstLayerFromContainerdImage(client *containerd.Client, ref *ToolRef, p tui.ProgressReader, callback func(reader io.ReadCloser) error) error {
-	shaString, err := GetFirstLayerShaFromRegistry(ref)
+	layerInfo, err := GetFirstLayerShaFromRegistry(ref)
 	if err != nil {
 		return fmt.Errorf("failed to get first layer sha: %s", err)
 	}
-	sha := shaString[7:]
+	sha := layerInfo.Digest[7:]
 
 	err = ReadContainerdImage(client, ref.String(), p, func(reader io.ReadCloser) error {
 		err = UnpackLayerFromDockerImage(reader, sha, func(blob io.ReadCloser) error {

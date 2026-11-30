@@ -74,12 +74,12 @@ func TestGetPlatformManifestForLocalPlatform(t *testing.T) {
 func TestGetFirstLayerShaFromRegistry(t *testing.T) {
 	toolRef = NewToolRef(registryAddress, registryRepository, registryImage, registryTag)
 
-	layerSha, err := GetFirstLayerShaFromRegistry(toolRef)
+	layerInfo, err := GetFirstLayerShaFromRegistry(toolRef)
 	if err != nil {
 		t.Errorf("failed to get first layer sha: %s", err)
 	}
-	if layerSha != fmt.Sprintf("sha256:%s", expectedLayerGzSha256) {
-		t.Errorf("expected layer sha to be %s, got '%s'", expectedLayerGzSha256, layerSha)
+	if layerInfo.Digest != fmt.Sprintf("sha256:%s", expectedLayerGzSha256) {
+		t.Errorf("expected layer sha to be %s, got '%s'", expectedLayerGzSha256, layerInfo.Digest)
 	}
 }
 
@@ -149,7 +149,7 @@ func TestGetFirstLayerFromManifest(t *testing.T) {
 		t.Errorf("failed to get platform manifest: %s", err)
 	}
 
-	err = GetFirstLayerFromManifest(context.Background(), rc, m, tui.NewProgressReader(nil, nil), func(reader io.ReadCloser) error {
+	err = GetFirstLayerFromManifest(context.Background(), rc, m, tui.NewProgressReader(nil, nil), func(layerInfo LayerInfo, reader io.ReadCloser) error {
 		layer, err := io.ReadAll(reader)
 		if err != nil {
 			t.Errorf("failed to read layer: %s", err)

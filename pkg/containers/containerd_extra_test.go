@@ -103,7 +103,7 @@ func TestGetFirstLayerFromRegistryCallbackError(t *testing.T) {
 		t.Errorf("expected callback error, got nil")
 	}
 
-	err = GetFirstLayerFromRegistryRaw(context.Background(), rc, r, progress, func(_ io.ReadCloser) error {
+	err = GetFirstLayerFromRegistryRaw(context.Background(), rc, r, progress, func(_ LayerInfo, _ io.ReadCloser) error {
 		return callbackErr
 	})
 	if err == nil {

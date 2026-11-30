@@ -12,6 +12,7 @@ import (
 	// register functions for sha512
 	_ "crypto/sha512"
 
+	"github.com/klauspost/compress/zstd"
 	"github.com/opencontainers/go-digest"
 	"gitlab.com/uniget-org/cli/pkg/tui"
 
@@ -112,12 +113,12 @@ func GetImageLabels(image *ToolRef) (labels map[string]string, err error) {
 	return labels, nil
 }
 
-func GetFirstLayerShaFromRegistry(image *ToolRef) (string, error) {
+func GetFirstLayerShaFromRegistry(image *ToolRef) (LayerInfo, error) {
 	ctx := context.Background()
 
 	r, err := ref.New(image.String())
 	if err != nil {
-		return "", fmt.Errorf("failed to parse image name <%s>: %s", image, err)
+		return LayerInfo{}, fmt.Errorf("failed to parse image name <%s>: %s", image, err)
 	}
 
 	rc := GetRegclient()
@@ -128,37 +129,44 @@ func GetFirstLayerShaFromRegistry(image *ToolRef) (string, error) {
 	defer manifestCancel()
 	m, err := GetPlatformManifestForLocalPlatform(manifestCtx, rc, r)
 	if err != nil {
-		return "", fmt.Errorf("failed to get manifest: %s", err)
+		return LayerInfo{}, fmt.Errorf("failed to get manifest: %s", err)
 	}
 
 	if m.IsList() {
-		return "", fmt.Errorf("manifest is a list")
+		return LayerInfo{}, fmt.Errorf("manifest is a list")
 	}
 
 	mi, ok := m.(manifest.Imager)
 	if !ok {
-		return "", fmt.Errorf("failed to get imager")
+		return LayerInfo{}, fmt.Errorf("failed to get imager")
 	}
 
 	layers, err := mi.GetLayers()
 	if err != nil {
-		return "", fmt.Errorf("failed to get layers: %s", err)
+		return LayerInfo{}, fmt.Errorf("failed to get layers: %s", err)
 	}
 
 	if len(layers) > 1 {
-		return "", fmt.Errorf("image must have exactly one layer but got %d", len(layers))
+		return LayerInfo{}, fmt.Errorf("image must have exactly one layer but got %d", len(layers))
 	}
 
 	layer := layers[0]
-	if layer.MediaType == mediatype.OCI1Layer || layer.MediaType == mediatype.OCI1LayerZstd {
-		return "", fmt.Errorf("only layers with gzip compression are supported (not %s)", layer.MediaType)
+	layerInfo := LayerInfo{
+		Digest:      layer.Digest.String(),
+		Compression: CompressionNone,
 	}
-	if layer.MediaType == mediatype.OCI1LayerGzip || layer.MediaType == mediatype.Docker2LayerGzip {
-
-		return string(layer.Digest), nil
+	switch layer.MediaType {
+	case mediatype.OCI1Layer:
+		layerInfo.Compression = CompressionNone
+	case mediatype.OCI1LayerZstd, mediatype.Docker2LayerZstd:
+		layerInfo.Compression = CompressionZstd
+	case mediatype.OCI1LayerGzip, mediatype.Docker2LayerGzip:
+		layerInfo.Compression = CompressionGzip
+	default:
+		return LayerInfo{}, fmt.Errorf("unknown media type encountered: %s", layer.MediaType)
 	}
 
-	return "", fmt.Errorf("unknown media type encountered: %s", layer.MediaType)
+	return layerInfo, nil
 }
 
 func HeadPlatformManifestForLocalPlatform(ctx context.Context, rc *regclient.RegClient, r ref.Ref) (bool, error) {
@@ -223,11 +231,11 @@ func GetManifest(ctx context.Context, rc *regclient.RegClient, r ref.Ref) (manif
 	return m, nil
 }
 
-func GetFirstLayerFromManifest(ctx context.Context, rc *regclient.RegClient, m manifest.Manifest, p tui.ProgressReader, callback func(reader io.ReadCloser) error) error {
+func GetFirstLayerFromManifest(ctx context.Context, rc *regclient.RegClient, m manifest.Manifest, p tui.ProgressReader, callback func(layerInfo LayerInfo, reader io.ReadCloser) error) error {
 	return GetLayerFromManifestByIndex(ctx, rc, m, 0, p, callback)
 }
 
-func GetLayerFromManifestByIndex(ctx context.Context, rc *regclient.RegClient, m manifest.Manifest, index int, p tui.ProgressReader, callback func(reader io.ReadCloser) error) error {
+func GetLayerFromManifestByIndex(ctx context.Context, rc *regclient.RegClient, m manifest.Manifest, index int, p tui.ProgressReader, callback func(layerInfo LayerInfo, reader io.ReadCloser) error) error {
 	if m.IsList() {
 		return fmt.Errorf("manifest is a list")
 	}
@@ -247,42 +255,49 @@ func GetLayerFromManifestByIndex(ctx context.Context, rc *regclient.RegClient, m
 	}
 
 	layer := layers[index]
-	if layer.MediaType == mediatype.OCI1Layer || layer.MediaType == mediatype.OCI1LayerZstd {
-		return fmt.Errorf("only layers with gzip compression are supported (not %s)", layer.MediaType)
-	}
-	if layer.MediaType == mediatype.OCI1LayerGzip || layer.MediaType == mediatype.Docker2LayerGzip {
-
-		d, err := digest.Parse(string(layer.Digest))
-		if err != nil {
-			return fmt.Errorf("failed to parse digest %s: %s", layer.Digest, err)
-		}
-
-		blob, err := rc.BlobGet(context.Background(), m.GetRef(), descriptor.Descriptor{Digest: d})
-		if err != nil {
-			return fmt.Errorf("failed to get blob for digest %s: %s", layer.Digest, err)
-		}
-
-		p.SetTotal(layer.Size)
-		p.SetReader(blob)
-		err = callback(p)
-		if err != nil {
-			return fmt.Errorf("failed to execute callback: %w", err)
-		}
-
-		return nil
+	var compression Compression
+	switch layer.MediaType {
+	case mediatype.OCI1Layer:
+		compression = CompressionNone
+	case mediatype.OCI1LayerZstd, mediatype.Docker2LayerZstd:
+		compression = CompressionZstd
+	case mediatype.OCI1LayerGzip, mediatype.Docker2LayerGzip:
+		compression = CompressionGzip
+	default:
+		return fmt.Errorf("unsupported layer media type %s", layer.MediaType)
 	}
 
-	return fmt.Errorf("unsupported layer media type %s", layer.MediaType)
+	d, err := digest.Parse(string(layer.Digest))
+	if err != nil {
+		return fmt.Errorf("failed to parse digest %s: %s", layer.Digest, err)
+	}
+
+	blob, err := rc.BlobGet(context.Background(), m.GetRef(), descriptor.Descriptor{Digest: d})
+	if err != nil {
+		return fmt.Errorf("failed to get blob for digest %s: %s", layer.Digest, err)
+	}
+
+	p.SetTotal(layer.Size)
+	p.SetReader(blob)
+	err = callback(LayerInfo{
+		Digest:      layer.Digest.String(),
+		Compression: compression,
+	}, p)
+	if err != nil {
+		return fmt.Errorf("failed to execute callback: %w", err)
+	}
+
+	return nil
 }
 
-func GetFirstLayerFromRegistryRaw(ctx context.Context, rc *regclient.RegClient, r ref.Ref, p tui.ProgressReader, callback func(reader io.ReadCloser) error) (err error) {
+func GetFirstLayerFromRegistryRaw(ctx context.Context, rc *regclient.RegClient, r ref.Ref, p tui.ProgressReader, callback func(layerInfo LayerInfo, reader io.ReadCloser) error) (err error) {
 	m, err := GetManifest(ctx, rc, r)
 	if err != nil {
 		return fmt.Errorf("failed to get manifest: %s", err)
 	}
 
-	err = GetFirstLayerFromManifest(ctx, rc, m, p, func(reader io.ReadCloser) error {
-		err = callback(reader)
+	err = GetFirstLayerFromManifest(ctx, rc, m, p, func(layerInfo LayerInfo, reader io.ReadCloser) error {
+		err = callback(layerInfo, reader)
 		if err != nil {
 			return fmt.Errorf("failed to execute callback: %w", err)
 		}
@@ -297,13 +312,28 @@ func GetFirstLayerFromRegistryRaw(ctx context.Context, rc *regclient.RegClient, 
 }
 
 func GetFirstLayerFromRegistry(ctx context.Context, rc *regclient.RegClient, r ref.Ref, p tui.ProgressReader, callback func(reader io.ReadCloser) error) (err error) {
-	err = GetFirstLayerFromRegistryRaw(ctx, rc, r, p, func(reader io.ReadCloser) error {
-		imageReader, err := gzip.NewReader(reader)
-		if err != nil {
-			return fmt.Errorf("failed to gunzip layer: %s", err)
+	err = GetFirstLayerFromRegistryRaw(ctx, rc, r, p, func(layerInfo LayerInfo, reader io.ReadCloser) error {
+		var decompressor io.ReadCloser
+
+		switch layerInfo.Compression {
+		case CompressionNone:
+			decompressor = reader
+		case CompressionGzip:
+			decompressor, err = gzip.NewReader(reader)
+			if err != nil {
+				return fmt.Errorf("failed to gunzip layer: %s", err)
+			}
+		case CompressionZstd:
+			zstdDecoder, err := zstd.NewReader(reader)
+			if err != nil {
+				return fmt.Errorf("failed to decompress zstd layer: %s", err)
+			}
+			decompressor = zstdDecoder.IOReadCloser()
+		default:
+			return fmt.Errorf("unsupported compression type %s", layerInfo.Compression)
 		}
 
-		err = callback(imageReader)
+		err = callback(decompressor)
 		if err != nil {
 			return fmt.Errorf("failed to execute callback: %w", err)
 		}

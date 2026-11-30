@@ -1,15 +1,19 @@
 package containers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
 
+	"github.com/klauspost/compress/zstd"
 	"github.com/opencontainers/go-digest"
 	"github.com/regclient/regclient/types/descriptor"
 	"github.com/regclient/regclient/types/manifest"
+	"github.com/regclient/regclient/types/mediatype"
 	"github.com/regclient/regclient/types/platform"
 	"gitlab.com/uniget-org/cli/pkg/tui"
 )
@@ -252,15 +256,6 @@ func TestGetFirstLayerShaFromRegistryRejectsBadShapes(t *testing.T) {
 		t.Errorf("expected multi layer error, got %v", err)
 	}
 
-	zstd := buildPlainManifest(t, func(_ *testing.T, layers []any) []any {
-		entry := layers[0].(map[string]any)
-		entry["mediaType"] = "application/vnd.oci.image.layer.v1.tar+zstd"
-		return []any{entry}
-	}, "zstd")
-	if _, err := GetFirstLayerShaFromRegistry(zstd); err == nil || !strings.Contains(err.Error(), "gzip compression") {
-		t.Errorf("expected zstd error, got %v", err)
-	}
-
 	unknown := buildPlainManifest(t, func(_ *testing.T, layers []any) []any {
 		entry := layers[0].(map[string]any)
 		entry["mediaType"] = "application/vnd.test.unknown"
@@ -271,13 +266,48 @@ func TestGetFirstLayerShaFromRegistryRejectsBadShapes(t *testing.T) {
 	}
 }
 
+func TestGetFirstLayerShaFromRegistryCompression(t *testing.T) {
+	tests := []struct {
+		name        string
+		mediaType   string
+		compression Compression
+	}{
+		{name: "oci uncompressed", mediaType: mediatype.OCI1Layer, compression: CompressionNone},
+		{name: "oci gzip", mediaType: mediatype.OCI1LayerGzip, compression: CompressionGzip},
+		{name: "oci zstd", mediaType: mediatype.OCI1LayerZstd, compression: CompressionZstd},
+		{name: "docker gzip", mediaType: mediatype.Docker2LayerGzip, compression: CompressionGzip},
+		{name: "docker zstd", mediaType: mediatype.Docker2LayerZstd, compression: CompressionZstd},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			toolRef := buildPlainManifest(t, func(_ *testing.T, layers []any) []any {
+				entry := layers[0].(map[string]any)
+				entry["mediaType"] = tt.mediaType
+				return []any{entry}
+			}, strings.ReplaceAll(tt.name, " ", "-"))
+
+			layerInfo, err := GetFirstLayerShaFromRegistry(toolRef)
+			if err != nil {
+				t.Fatalf("expected no error, got %s", err)
+			}
+			if layerInfo.Compression != tt.compression {
+				t.Errorf("expected compression %s, got %s", tt.compression, layerInfo.Compression)
+			}
+			if layerInfo.Digest != fmt.Sprintf("sha256:%s", expectedLayerGzSha256) {
+				t.Errorf("expected digest sha256:%s, got %s", expectedLayerGzSha256, layerInfo.Digest)
+			}
+		})
+	}
+}
+
 func TestGetLayerFromManifestByIndexRejectsBadShapes(t *testing.T) {
 	rc := GetRegclient()
 	defer func() {
 		_ = rc.Close(context.Background(), toolRef.GetRef())
 	}()
 	progress := tui.NewProgressReader(nil, nil)
-	noop := func(_ io.ReadCloser) error { return nil }
+	noop := func(_ LayerInfo, _ io.ReadCloser) error { return nil }
 
 	platformResolved, err := GetManifest(context.Background(), rc, toolRef.GetRef())
 	if err != nil {
@@ -286,20 +316,6 @@ func TestGetLayerFromManifestByIndexRejectsBadShapes(t *testing.T) {
 	err = GetLayerFromManifestByIndex(context.Background(), rc, platformResolved, 10, progress, noop)
 	if err == nil || !strings.Contains(err.Error(), "image only has") {
 		t.Errorf("expected out of range error, got %v", err)
-	}
-
-	zstd := buildPlainManifest(t, func(_ *testing.T, layers []any) []any {
-		entry := layers[0].(map[string]any)
-		entry["mediaType"] = "application/vnd.oci.image.layer.v1.tar+zstd"
-		return []any{entry}
-	}, "zstd2")
-	zstdResolved, err := GetManifest(context.Background(), rc, zstd.GetRef())
-	if err != nil {
-		t.Fatalf("failed to get manifest: %s", err)
-	}
-	err = GetLayerFromManifestByIndex(context.Background(), rc, zstdResolved, 0, progress, noop)
-	if err == nil || !strings.Contains(err.Error(), "gzip compression") {
-		t.Errorf("expected zstd error, got %v", err)
 	}
 
 	unknown := buildPlainManifest(t, func(_ *testing.T, layers []any) []any {
@@ -314,6 +330,182 @@ func TestGetLayerFromManifestByIndexRejectsBadShapes(t *testing.T) {
 	err = GetLayerFromManifestByIndex(context.Background(), rc, unknownResolved, 0, progress, noop)
 	if err == nil || !strings.Contains(err.Error(), "unsupported layer") {
 		t.Errorf("expected unsupported media type error, got %v", err)
+	}
+}
+
+func TestGetLayerFromManifestByIndexLayerInfo(t *testing.T) {
+	tests := []struct {
+		name        string
+		mediaType   string
+		compression Compression
+	}{
+		{name: "oci uncompressed", mediaType: mediatype.OCI1Layer, compression: CompressionNone},
+		{name: "oci gzip", mediaType: mediatype.OCI1LayerGzip, compression: CompressionGzip},
+		{name: "oci zstd", mediaType: mediatype.OCI1LayerZstd, compression: CompressionZstd},
+		{name: "docker gzip", mediaType: mediatype.Docker2LayerGzip, compression: CompressionGzip},
+		{name: "docker zstd", mediaType: mediatype.Docker2LayerZstd, compression: CompressionZstd},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			toolRef := buildPlainManifest(t, func(_ *testing.T, layers []any) []any {
+				entry := layers[0].(map[string]any)
+				entry["mediaType"] = tt.mediaType
+				return []any{entry}
+			}, "by-index-"+strings.ReplaceAll(tt.name, " ", "-"))
+
+			rc := GetRegclient()
+			defer func() {
+				_ = rc.Close(context.Background(), toolRef.GetRef())
+			}()
+
+			m, err := GetManifest(context.Background(), rc, toolRef.GetRef())
+			if err != nil {
+				t.Fatalf("failed to get manifest: %s", err)
+			}
+
+			called := false
+			err = GetLayerFromManifestByIndex(context.Background(), rc, m, 0, tui.NewProgressReader(nil, nil), func(layerInfo LayerInfo, _ io.ReadCloser) error {
+				called = true
+				if layerInfo.Compression != tt.compression {
+					t.Errorf("expected compression %s, got %s", tt.compression, layerInfo.Compression)
+				}
+				if layerInfo.Digest != fmt.Sprintf("sha256:%s", expectedLayerGzSha256) {
+					t.Errorf("expected digest sha256:%s, got %s", expectedLayerGzSha256, layerInfo.Digest)
+				}
+				return nil
+			})
+			if err != nil {
+				t.Errorf("expected no error, got %s", err)
+			}
+			if !called {
+				t.Errorf("expected callback to be called")
+			}
+		})
+	}
+}
+
+// buildLayerBlobManifest pushes the given blob as the single layer of a
+// manifest derived from the jq image and returns the reference.
+func buildLayerBlobManifest(t *testing.T, mediaType string, blob []byte, suffix string) *ToolRef {
+	t.Helper()
+
+	base := NewToolRef(registryAddress, registryRepository, registryImage, registryTag)
+	rc := GetRegclient()
+	defer func() {
+		_ = rc.Close(context.Background(), base.GetRef())
+	}()
+
+	m, err := GetPlatformManifestForLocalPlatform(context.Background(), rc, base.GetRef())
+	if err != nil {
+		t.Fatalf("failed to get base manifest: %s", err)
+	}
+	baseRaw, err := m.RawBody()
+	if err != nil {
+		t.Fatalf("failed to get raw manifest: %s", err)
+	}
+	decoded := cloneDecoded(t, baseRaw)
+
+	layerDescriptor := descriptor.Descriptor{
+		MediaType: mediaType,
+		Digest:    digest.FromBytes(blob),
+		Size:      int64(len(blob)),
+	}
+	_, err = rc.BlobPut(context.Background(), base.GetRef(), layerDescriptor, bytes.NewReader(blob))
+	if err != nil {
+		t.Fatalf("failed to push layer blob: %s", err)
+	}
+
+	decoded["layers"] = []any{map[string]any{
+		"mediaType": mediaType,
+		"digest":    layerDescriptor.Digest.String(),
+		"size":      layerDescriptor.Size,
+	}}
+
+	raw, err := json.Marshal(decoded)
+	if err != nil {
+		t.Fatalf("failed to encode synthetic manifest: %s", err)
+	}
+	return putManifest(t, m.GetDescriptor().MediaType, raw, suffix)
+}
+
+func compressZstd(t *testing.T, content []byte) []byte {
+	t.Helper()
+
+	buffer := &bytes.Buffer{}
+	writer, err := zstd.NewWriter(buffer)
+	if err != nil {
+		t.Fatalf("failed to create zstd writer: %s", err)
+	}
+	if _, err := writer.Write(content); err != nil {
+		t.Fatalf("failed to compress content: %s", err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatalf("failed to close zstd writer: %s", err)
+	}
+	return buffer.Bytes()
+}
+
+func TestGetFirstLayerFromRegistryUncompressedAndZstd(t *testing.T) {
+	content := []byte("uniget test layer content for compression")
+
+	tests := []struct {
+		name        string
+		mediaType   string
+		blob        []byte
+		compression Compression
+	}{
+		{
+			name:        "uncompressed oci layer",
+			mediaType:   mediatype.OCI1Layer,
+			blob:        content,
+			compression: CompressionNone,
+		},
+		{
+			name:        "zstd compressed oci layer",
+			mediaType:   mediatype.OCI1LayerZstd,
+			blob:        compressZstd(t, content),
+			compression: CompressionZstd,
+		},
+		{
+			name:        "zstd compressed docker layer",
+			mediaType:   mediatype.Docker2LayerZstd,
+			blob:        compressZstd(t, content),
+			compression: CompressionZstd,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			toolRef := buildLayerBlobManifest(t, tt.mediaType, tt.blob, strings.ReplaceAll(tt.name, " ", "-"))
+
+			layerInfo, err := GetFirstLayerShaFromRegistry(toolRef)
+			if err != nil {
+				t.Fatalf("failed to get first layer info: %s", err)
+			}
+			if layerInfo.Compression != tt.compression {
+				t.Errorf("expected compression %s, got %s", tt.compression, layerInfo.Compression)
+			}
+
+			rc := GetRegclient()
+			defer func() {
+				_ = rc.Close(context.Background(), toolRef.GetRef())
+			}()
+
+			err = GetFirstLayerFromRegistry(context.Background(), rc, toolRef.GetRef(), tui.NewProgressReader(nil, nil), func(reader io.ReadCloser) error {
+				got, err := io.ReadAll(reader)
+				if err != nil {
+					return err
+				}
+				if !bytes.Equal(got, content) {
+					t.Errorf("expected layer content %q, got %q", string(content), string(got))
+				}
+				return nil
+			})
+			if err != nil {
+				t.Errorf("failed to get first layer: %s", err)
+			}
+		})
 	}
 }
 

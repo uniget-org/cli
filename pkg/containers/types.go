@@ -16,6 +16,32 @@ type ToolRef struct {
 	Version       string
 }
 
+type Compression int
+
+const (
+	CompressionNone Compression = iota
+	CompressionGzip
+	CompressionZstd
+)
+
+func (c Compression) String() string {
+	switch c {
+	case CompressionNone:
+		return "none"
+	case CompressionGzip:
+		return "gzip"
+	case CompressionZstd:
+		return "zstd"
+	default:
+		return fmt.Sprintf("unknown compression %d", int(c))
+	}
+}
+
+type LayerInfo struct {
+	Digest      string
+	Compression Compression
+}
+
 func NewToolRef(registry, repository, tool, version string) *ToolRef {
 	return &ToolRef{
 		Registry:      registry,
