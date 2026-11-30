@@ -13,7 +13,7 @@ import (
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/logging"
 
-	"github.com/charmbracelet/glamour"
+	glamour "charm.land/glamour/v2"
 )
 
 var releaseNotesVersion string
