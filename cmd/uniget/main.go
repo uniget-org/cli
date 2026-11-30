@@ -179,6 +179,7 @@ func init() {
 	initSelfUpgradeCmd()
 	initShimCmd()
 	initTagsCmd()
+	initTestCmd()
 	initDepsCmd()
 	initUninstallCmd()
 	initUpdateCmd()
