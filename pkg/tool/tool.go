@@ -137,7 +137,14 @@ func (tool *Tool) GetBinaryStatus() error {
 		return nil
 	}
 
-	_, err := os.Stat(tool.Binary)
+	fi, err := os.Lstat(tool.Binary)
+	if err == nil && fi.Mode()&os.ModeSymlink != 0 {
+		logging.Debugf("Binary for tool %s is a symlink", tool.Name)
+		tool.Status.BinaryPresent = false
+		return nil
+	}
+
+	_, err = os.Stat(tool.Binary)
 	if err == nil {
 		logging.Debugf("Binary for tool %s is present", tool.Name)
 		tool.Status.BinaryPresent = true
