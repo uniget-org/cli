@@ -72,7 +72,7 @@
         "images/resolute/Dockerfile",
         "images/resolute-systemd/Dockerfile"
       ],
-      "matchDatasource": [
+      "matchDatasources": [
         "docker"
       ],
       "matchPackageNames": [
