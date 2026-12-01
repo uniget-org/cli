@@ -9,7 +9,6 @@ import (
 	"github.com/regclient/regclient"
 	"github.com/regclient/regclient/config"
 	"github.com/regclient/regclient/types/ref"
-	rref "github.com/regclient/regclient/types/ref"
 
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/common"
@@ -87,7 +86,7 @@ func testGetRegclient() *regclient.RegClient {
 func testFetchLayer(tool *containers.ToolRef, p tui.ProgressReader, callback func(reader io.ReadCloser) error) error {
 	ctx := context.Background()
 
-	r, err := rref.New(tool.String())
+	r, err := ref.New(tool.String())
 	if err != nil {
 		return fmt.Errorf("failed to create reference for %s: %w", tool, err)
 	}
