@@ -1,4 +1,4 @@
-#syntax=docker/dockerfile:1.27.1
+#syntax=docker/dockerfile:1.29.0
 #check=skip=SecretsUsedInArgOrEnv
 
 FROM ghcr.io/uniget-org/tools/goreleaser:2.20.3@sha256:8555e074981359e6c06fbcec615e99d4871dbd42d7d3278e526f4a57b849cdc0 AS uniget-goreleaser
