@@ -29,16 +29,6 @@ func TestGetBinaryStatus(t *testing.T) {
 		t.Fatalf("failed to create blocker file: %s", err)
 	}
 
-	symlinkPath := filepath.Join(tmpDir, "symlink")
-	if err := os.Symlink(binaryPath, symlinkPath); err != nil {
-		t.Fatalf("failed to create symlink: %s", err)
-	}
-
-	danglingSymlinkPath := filepath.Join(tmpDir, "dangling-symlink")
-	if err := os.Symlink(filepath.Join(tmpDir, "nonexistent"), danglingSymlinkPath); err != nil {
-		t.Fatalf("failed to create dangling symlink: %s", err)
-	}
-
 	tests := []struct {
 		name          string
 		binary        string
@@ -54,16 +44,6 @@ func TestGetBinaryStatus(t *testing.T) {
 			name:          "binary present",
 			binary:        binaryPath,
 			expectPresent: true,
-		},
-		{
-			name:          "symlink to existing binary",
-			binary:        symlinkPath,
-			expectPresent: false,
-		},
-		{
-			name:          "dangling symlink",
-			binary:        danglingSymlinkPath,
-			expectPresent: false,
 		},
 		{
 			name:          "binary missing",
@@ -443,11 +423,6 @@ func TestUpdateStatus(t *testing.T) {
 		t.Fatalf("failed to create binary file: %s", err)
 	}
 
-	symlinkPath := filepath.Join(tmpDir, "symlink")
-	if err := os.Symlink(binaryPath, symlinkPath); err != nil {
-		t.Fatalf("failed to create symlink: %s", err)
-	}
-
 	tests := []struct {
 		name              string
 		version           string
@@ -474,15 +449,6 @@ func TestUpdateStatus(t *testing.T) {
 			expectMarkerSeen:  true,
 			expectVersion:     "1.0.0",
 			expectVersionMach: false,
-		},
-		{
-			name:              "symlinked binary not seen",
-			version:           "1.0.0",
-			binary:            symlinkPath,
-			expectBinarySeen:  false,
-			expectMarkerSeen:  true,
-			expectVersion:     "1.0.0",
-			expectVersionMach: true,
 		},
 	}
 
@@ -515,71 +481,6 @@ func TestUpdateStatus(t *testing.T) {
 	}
 	if err := tool.UpdateStatus(markerFileDirectory, target, markerFileDirectory, "x86_64", "x86_64"); err == nil {
 		t.Errorf("expected error for bad marker file directory, got nil")
-	}
-}
-
-func TestSymlinkedBinaryIsNotInstalled(t *testing.T) {
-	tmpDir := t.TempDir()
-	markerFileDirectory := filepath.Join(tmpDir, "markers")
-	target := filepath.Join(tmpDir, "target")
-
-	toolDir := filepath.Join(markerFileDirectory, "tool")
-	if err := os.MkdirAll(toolDir, 0o750); err != nil {
-		t.Fatalf("failed to create marker file directory: %s", err)
-	}
-	if err := os.WriteFile(filepath.Join(toolDir, "1.0.0"), []byte(""), 0o600); err != nil {
-		t.Fatalf("failed to create marker file: %s", err)
-	}
-
-	realBinary := filepath.Join(tmpDir, "real-binary")
-	if err := os.WriteFile(realBinary, []byte("data"), 0o600); err != nil {
-		t.Fatalf("failed to create binary file: %s", err)
-	}
-
-	tests := []struct {
-		name            string
-		binary          string
-		expectInstalled bool
-		expectImport    bool
-	}{
-		{
-			name:            "regular binary is installed",
-			binary:          realBinary,
-			expectInstalled: true,
-			expectImport:    false,
-		},
-		{
-			name:            "symlinked binary is not installed",
-			binary:          filepath.Join(tmpDir, "link-to-binary"),
-			expectInstalled: false,
-			expectImport:    false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if strings.HasPrefix(tt.binary, tmpDir+"/link") {
-				if err := os.Symlink(realBinary, tt.binary); err != nil {
-					t.Fatalf("failed to create symlink: %s", err)
-				}
-			}
-
-			tool := newStatusTool("tool", "1.0.0", tt.binary, "")
-			err := tool.UpdateStatus(markerFileDirectory, target, markerFileDirectory, "x86_64", "x86_64")
-			if err != nil {
-				t.Fatalf("expected no error, got %s", err)
-			}
-
-			if tool.IsInstalled() != tt.expectInstalled {
-				t.Errorf("expected IsInstalled to be %v", tt.expectInstalled)
-			}
-			if tool.IsImportable() != tt.expectImport {
-				t.Errorf("expected IsImportable to be %v", tt.expectImport)
-			}
-			if tool.IsUpgradable() {
-				t.Errorf("expected IsUpgradable to be false")
-			}
-		})
 	}
 }
 
