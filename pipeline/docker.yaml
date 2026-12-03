@@ -6,7 +6,7 @@
   - docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
 
 .regctl:
-  image: regclient/regctl:v0.11.7-alpine@sha256:e9e208e2420fbf9fd47ae24ad4dd4ac40089bd4ead05c1ecd763c43e24fd55b5
+  image: regclient/regctl:v0.12.0-alpine@sha256:9e642a78893563b4c1d067b7bd2b633a49159811558028ac96218519eb211a24
 
 .docker:login:
   before_script:
