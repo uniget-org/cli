@@ -5,7 +5,7 @@ FROM ghcr.io/uniget-org/tools/git:2.56.1@sha256:4a5226e4e943068d18b27061fe949db9
 FROM ghcr.io/uniget-org/tools/go:1.27.4@sha256:38c424595e6f15df4850f5ed5a5eeba85dd6c0c103bdb248964338dde4c8ad99 AS go
 FROM ghcr.io/uniget-org/tools/make:4.4.1 AS make
 
-FROM ubuntu:26.04@sha256:2431ef40ba297198424288808116592542a461063c4abe97e2bbe048582b8d49
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 COPY --link --from=uniget / /usr/local
 COPY --link --from=git / /usr/local
 COPY --link --from=go / /usr/local
