@@ -1,7 +1,7 @@
 #syntax=docker/dockerfile:1.29.0
 #check=skip=SecretsUsedInArgOrEnv
 
-FROM ghcr.io/uniget-org/tools/goreleaser:2.20.3@sha256:8555e074981359e6c06fbcec615e99d4871dbd42d7d3278e526f4a57b849cdc0 AS uniget-goreleaser
+FROM ghcr.io/uniget-org/tools/goreleaser:2.20.4@sha256:91ea5803927edaabeab8d01d7562cb4fc60fd60fb77bba26e744e8d72ab1e037 AS uniget-goreleaser
 FROM ghcr.io/uniget-org/tools/cosign:3.1.6@sha256:c84dd4ac6e6abe7ed75ff030d927d772ac4759e2e51822452b4c0413cca3c96a AS uniget-cosign
 FROM ghcr.io/uniget-org/tools/syft:1.57.2@sha256:07ab16a6c7c32d1332dbd4717e65ffebffe9ad766e4e4378748cf1f74e0f4e5e AS uniget-syft
 FROM ghcr.io/uniget-org/tools/gh:2.106.0@sha256:016f8fde1dc4f8dd5d0eefa541ac77bcdc20524658a66552ab55e3a1bf703cc5 AS uniget-gh
