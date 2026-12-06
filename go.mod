@@ -14,7 +14,7 @@ require (
 	github.com/google/safearchive v0.0.0-20241025131057-f7ce9d7b6f9c
 	github.com/google/safeopen v0.0.0-20260327150837-43626d6f4685
 	github.com/hashicorp/go-version v1.9.0
-	github.com/jedib0t/go-pretty/v6 v6.9.4
+	github.com/jedib0t/go-pretty/v6 v6.9.5
 	github.com/klauspost/compress v1.20.5
 	github.com/moby/buildkit v0.35.1
 	github.com/moby/moby/api v1.57.0
