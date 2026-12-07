@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agentsstandard.com/schemas/mcp-catalog.json",
+  "version": "2.0.0",
+  "_comment": "This is the MCP server catalog template. Place at ~/.agents/mcp-settings.json. NEVER commit real API keys — use ${ENV_VAR} references. Manage keys via PQC secrets (see docs below).",
+  "catalog": {
+    "codegraph": {
+      "command": "codegraph",
+      "args": [
+        "serve",
+        "--mcp"
+      ]
+    }
+  }
+}

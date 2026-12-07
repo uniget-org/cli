@@ -1,0 +1,123 @@
+.docker:
+  image: docker:29.10.1@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+
+.docker:dind:
+  services:
+  - docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+
+.regctl:
+  image: regclient/regctl:v0.12.0-alpine@sha256:9e642a78893563b4c1d067b7bd2b633a49159811558028ac96218519eb211a24
+
+.docker:login:
+  before_script:
+  - |
+    echo "${CI_REGISTRY_PASSWORD}" \
+    | docker login "${CI_REGISTRY}" \
+        --username "${CI_REGISTRY_USER}" \
+        --password-stdin
+
+.regctl-login:
+  before_script:
+  - |
+    echo "${CI_REGISTRY_PASSWORD}" \
+    | regctl registry login "${CI_REGISTRY}" \
+        --user "${CI_REGISTRY_USER}" \
+        --pass-stdin
+
+.docker:build:
+  extends:
+  - .docker
+  - .docker:dind
+  - .docker:login
+  script:
+  - |
+    apk add --update-cache \
+        jq
+  - |
+    SOURCE_DATE_EPOCH="$( git log -1 --pretty=%ct "${BUILD_CONTEXT}/Dockerfile" )"
+    export SOURCE_DATE_EPOCH
+  - |
+    echo "### Building image ${CI_REGISTRY_IMAGE}:${TAG}-${ARCH}"
+    echo "    Architecture:     ${ARCH}"
+    echo "    Build context:    ${BUILD_CONTEXT}"
+    echo "    Using build args: ${BUILD_ARGS}"
+    echo "    Pushing image:    ${PUSH}"
+    for BUILD_ARG in ${BUILD_ARGS}; do
+        BUILD_ARG_PARAMETERS="${BUILD_ARG_PARAMETERS} --build-arg=${BUILD_ARG}"
+    done
+    docker buildx build "${BUILD_CONTEXT}" \
+        ${BUILD_ARG_PARAMETERS} \
+        ${BUILD_EXTRA_ARGS} \
+        --platform="linux/${ARCH}" \
+        --cache-to=type=inline,mode=min \
+        --cache-from=type=registry,ref="${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}-${ARCH}" \
+        --tag="${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}-${ARCH}" \
+        --metadata-file=metadata-${TAG}${TAG_SUFFIX}-${ARCH}.json \
+        --output=type=image,compression=zstd,force-compression=true,oci-mediatypes=true \
+        --push="${PUSH}"
+  - |
+    jq --raw-output '."containerimage.digest"' metadata-${TAG}${TAG_SUFFIX}-${ARCH}.json >image-digest-${TAG}${TAG_SUFFIX}-${ARCH}.json
+  artifacts:
+    paths:
+    - metadata-${TAG}${TAG_SUFFIX}-${ARCH}.json
+    - image-digest-${TAG}${TAG_SUFFIX}-${ARCH}.json
+
+.build:multi_arch_index:
+  extends:
+  - .regctl
+  - .regctl-login
+  script:
+  - |
+    echo "### Building index for ${CI_REGISTRY_IMAGE}:${TAG}"
+  - |
+    DIGEST_AMD64="$( cat image-digest-${TAG}${TAG_SUFFIX}-amd64.json )"
+    DIGEST_ARM64="$( cat image-digest-${TAG}${TAG_SUFFIX}-arm64.json )"
+    echo "    Digest amd64: ${DIGEST_AMD64}"
+    echo "    Digest arm64: ${DIGEST_ARM64}"
+  - |
+    echo "### Creating multi-arch image index for ${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}"
+    regctl index create "${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}" \
+        --format='{{json .Manifest}}' \
+        --ref="${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}-amd64@${DIGEST_AMD64}" \
+        --ref="${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}-arm64@${DIGEST_ARM64}" \
+    | tr -d '\n' \
+    >index-digest-${TAG}${TAG_SUFFIX}.json
+  artifacts:
+    paths:
+    - index-digest-${TAG}${TAG_SUFFIX}.json
+
+.build:multi_arch_index_incremental_create_amd64:
+  extends:
+  - .regctl
+  - .regctl-login
+  script:
+  - |
+    echo "### Creating index for ${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX} with amd64 only"
+  - |
+    DIGEST_AMD64="$( cat image-digest-${TAG}${TAG_SUFFIX}-amd64.json )"
+    echo "    Digest amd64: ${DIGEST_AMD64}"
+  - |
+    echo "### Creating multi-arch image index for ${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}"
+    regctl index create "${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}" \
+        --format='{{json .Manifest}}' \
+        --ref="${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}-amd64@${DIGEST_AMD64}" \
+    | tr -d '\n' \
+    >index-digest-${TAG}${TAG_SUFFIX}-amd64.json
+  artifacts:
+    paths:
+    - index-digest-${TAG}${TAG_SUFFIX}-amd64.json
+
+.build:multi_arch_index_incremental_add_arm64:
+  extends:
+  - .regctl
+  - .regctl-login
+  script:
+  - |
+    echo "### Add arm64 to index for ${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}"
+  - |
+    DIGEST_ARM64="$( cat image-digest-${TAG}${TAG_SUFFIX}-arm64.json )"
+    echo "    Digest arm64: ${DIGEST_ARM64}"
+  - |
+    echo "### Adding arm64 to multi-arch image index for ${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}"
+    regctl index add "${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}" \
+        --ref="${CI_REGISTRY_IMAGE}:${TAG}${TAG_SUFFIX}-arm64@${DIGEST_ARM64}"
