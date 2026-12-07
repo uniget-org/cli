@@ -90,4 +90,4 @@ fmt:
   script:
   - !reference [.skip_if_successful, script]
   - |
-    test -z "$(gofmt -l $(find . -type f -name \*.go) | tee /dev/stderr)"
+    docker buildx bake fmt

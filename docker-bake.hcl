@@ -17,6 +17,10 @@ target "cli-test" {
     target = "cli-test"
 }
 
+target "fmt" {
+    target = "fmt"
+}
+
 group "full" {
     targets = [
         "binary",
