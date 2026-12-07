@@ -189,23 +189,7 @@ func NewDefaultConfig(opts ...ConfigOption) (*Config, error) {
 		IntegrateEtc:         false,
 		IntegrateAll:         false,
 		VerifyImageSignature: true,
-		MetadataSources: map[string]*metadata.MetadataSource{
-			"uniget": {
-				Source:     src,
-				Downloader: &downloader,
-				Unpacker:   nil,
-				Files: map[string]string{
-					constants.MetadataFileName:                    constants.MetadataFileName,
-					constants.MetadataFileName + ".sigstore.json": constants.MetadataFileName + ".sigstore.json",
-				},
-				Verifier: metadata.NewSigstoreMetadataVerifier(
-					constants.SigstoreIssuer,
-					"",
-					"",
-					constants.SigstoreSubjectRegexp,
-				),
-			},
-		},
+		MetadataSources:      make(map[string]*metadata.MetadataSource, 0),
 	}
 	for _, opt := range opts {
 		opt(config)
@@ -214,6 +198,25 @@ func NewDefaultConfig(opts ...ConfigOption) (*Config, error) {
 	err = ReadConfigFromFile(config)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config: %w", err)
+	}
+	_, exists := config.MetadataSources["uniget"]
+	if exists {
+		logging.Warning.Printfln("Metadata source 'uniget' is using a reserved name and will be overwritten.")
+	}
+	config.MetadataSources["uniget"] = &metadata.MetadataSource{
+		Source:     src,
+		Downloader: &downloader,
+		Unpacker:   nil,
+		Files: map[string]string{
+			constants.MetadataFileName:                    constants.MetadataFileName,
+			constants.MetadataFileName + ".sigstore.json": constants.MetadataFileName + ".sigstore.json",
+		},
+		Verifier: metadata.NewSigstoreMetadataVerifier(
+			constants.SigstoreIssuer,
+			"",
+			"",
+			constants.SigstoreSubjectRegexp,
+		),
 	}
 
 	t := reflect.TypeOf(*config)
