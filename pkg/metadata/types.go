@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 
+	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/source"
 	"gitlab.com/uniget-org/cli/pkg/tool"
 	"gitlab.com/uniget-org/cli/pkg/tui"
@@ -89,10 +90,13 @@ func (m *MetadataSource) Download(p tui.ProgressReader) error {
 }
 
 func (m *MetadataSource) Load() (*tool.Tools, error) {
-	tools, err := tool.LoadFromFile(m.Files["metadata.json"])
+	tools, err := tool.LoadFromFile(m.Files[constants.MetadataFileName])
 	if err != nil {
-		return nil, fmt.Errorf("error loading tools from metadata.json: %s", err)
+		return nil, fmt.Errorf("error loading tools from %s: %s", constants.MetadataFileName, err)
 	}
 
 	return tools, nil
+}
+func (m *MetadataSource) String() string {
+	return fmt.Sprintf("MetadataSource{Source: %v, Downloader: %s, Directory: %s, Files: %v, Verifier: %s}", m.Source, (*m.Downloader).String(), m.Directory, m.Files, (*m.Verifier).String())
 }

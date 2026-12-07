@@ -1,20 +1,17 @@
 package main
 
 import (
-	"context"
-	"io"
+	"fmt"
 
-	"github.com/google/safearchive/tar"
 	"github.com/spf13/cobra"
 
+	"gitlab.com/uniget-org/cli/internal/common"
 	"gitlab.com/uniget-org/cli/internal/constants"
-	"gitlab.com/uniget-org/cli/pkg/archive"
-	"gitlab.com/uniget-org/cli/pkg/containers"
-	"gitlab.com/uniget-org/cli/pkg/logging"
-	"gitlab.com/uniget-org/cli/pkg/tui"
 )
 
 func initMetadataCmd() {
+	metadataCmd.AddCommand(listMetadataCmd)
+	metadataCmd.AddCommand(describeMetadataCmd)
 	metadataCmd.AddCommand(downloadMetadataCmd)
 	rootCmd.AddCommand(metadataCmd)
 }
@@ -30,6 +27,40 @@ var metadataCmd = &cobra.Command{
 	Args:   cobra.NoArgs,
 }
 
+var listMetadataCmd = &cobra.Command{
+	Use: "list",
+	Aliases: []string{
+		"l",
+	},
+	Short: "List metadata",
+	Long:  constants.Header + "\nList metadata",
+	Args:  cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) (err error) {
+		for name := range configuration.MetadataSources {
+			cmd.OutOrStdout().Write([]byte(name + "\n"))
+		}
+
+		return nil
+	},
+}
+
+var describeMetadataCmd = &cobra.Command{
+	Use:     "describe",
+	Aliases: []string{},
+	Short:   "Describe metadata",
+	Long:    constants.Header + "\nDescribe metadata",
+	Args:    cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) (err error) {
+		metadataName := args[0]
+		if _, ok := configuration.MetadataSources[metadataName]; !ok {
+			return fmt.Errorf("metadata source %q not found", metadataName)
+		}
+		fmt.Fprintln(cmd.OutOrStdout(), configuration.MetadataSources[metadataName].String())
+
+		return nil
+	},
+}
+
 var downloadMetadataCmd = &cobra.Command{
 	Use: "download",
 	Aliases: []string{
@@ -40,38 +71,17 @@ var downloadMetadataCmd = &cobra.Command{
 	},
 	Short: "Download metadata",
 	Long:  constants.Header + "\nDownload metadata",
-	Args:  cobra.NoArgs,
+	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		configuration.AssertCacheDirectory()
-		t, err := containers.FindToolRef([]string{constants.Registry}, []string{constants.ImageRepository}, "metadata", constants.MetadataImageTag)
-		if err != nil {
-			return handleError(err, "Error finding metadata: %s", err)
+		metadataName := args[0]
+		if _, ok := configuration.MetadataSources[metadataName]; !ok {
+			return fmt.Errorf("metadata source %q not found", metadataName)
 		}
-		rc := containers.GetRegclient()
-		defer func() {
-			err := rc.Close(context.Background(), t.GetRef())
-			if err != nil {
-				logging.Warning.Printfln("Failed to close registry client: %s", err)
-			}
-		}()
+		metadataSource := configuration.MetadataSources[metadataName]
 
-		progressReader := tui.NewProgressReader(nil, nil)
-		err = containers.GetFirstLayerFromRegistry(context.Background(), rc, t.GetRef(), progressReader, func(reader io.ReadCloser) error {
-			return archive.ProcessTarContents(reader, func(reader *tar.Reader, header *tar.Header) error {
-				if header.Typeflag == tar.TypeReg && header.Name == "metadata.json" {
-					_, err = io.Copy(cmd.OutOrStdout(), io.NopCloser(reader))
-					if err != nil {
-						return handleError(err, "Error writing metadata to stdout")
-					}
-				}
-
-				return nil
-			})
-
-		})
-		if err != nil {
-			return handleError(err, "Error getting first layer from registry")
-		}
+		progressReader := common.CreateProgressReader("Downloading metadata", configuration.Debug || configuration.Trace)
+		metadataSource.Download(progressReader)
 
 		return nil
 	},

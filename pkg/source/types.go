@@ -43,4 +43,5 @@ func GetCompressionFromFilename(filename string) (containers.Compression, error)
 type Downloader interface {
 	Get(source *Source, p tui.ProgressReader, callback func(reader io.ReadCloser) error) error
 	GetCompression(source *Source) (containers.Compression, error)
+	String() string
 }

@@ -3,6 +3,8 @@ package metadata
 import (
 	"strings"
 	"testing"
+
+	"gitlab.com/uniget-org/cli/internal/constants"
 )
 
 func TestNewSigstoreMetadataVerifier(t *testing.T) {
@@ -44,8 +46,8 @@ func TestSigstoreMetadataVerifierVerify(t *testing.T) {
 
 		err := verifier.Verify(&MetadataSource{
 			Files: map[string]string{
-				"metadata.json":               "/tmp/metadata.json",
-				"metadata.json.sigstore.json": "/path/that/does/not/exist.sigstore.json",
+				constants.MetadataFileName:                    "/tmp/" + constants.MetadataFileName,
+				constants.MetadataFileName + ".sigstore.json": "/path/that/does/not/exist.sigstore.json",
 			},
 		})
 		if err == nil {

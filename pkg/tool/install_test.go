@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/safearchive/tar"
+	"gitlab.com/uniget-org/cli/internal/constants"
 )
 
 func TestApplyPathRewrites(t *testing.T) {
@@ -43,8 +44,8 @@ func TestApplyPathRewrites(t *testing.T) {
 		},
 		{
 			name:     "abort rule stops processing",
-			input:    "var/lib/uniget/jq/metadata.json",
-			expected: "/var/lib/uniget/jq/metadata.json",
+			input:    "var/lib/uniget/jq/" + constants.MetadataFileName,
+			expected: "/var/lib/uniget/jq/" + constants.MetadataFileName,
 		},
 		{
 			name:     "unsupported operation is skipped",

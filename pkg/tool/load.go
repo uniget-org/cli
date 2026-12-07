@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/safearchive/tar"
 
+	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/archive"
 	"gitlab.com/uniget-org/cli/pkg/containers"
 	"gitlab.com/uniget-org/cli/pkg/logging"
@@ -121,7 +122,7 @@ func LoadMetadata(registry []string, repository []string, tag string, p tui.Prog
 	var metadataJSONReader io.ReadCloser
 	err = containers.GetFirstLayerFromRegistry(context.Background(), rc, t.GetRef(), p, func(reader io.ReadCloser) error {
 		return archive.ProcessTarContents(reader, func(reader *tar.Reader, header *tar.Header) error {
-			if header.Typeflag == tar.TypeReg && header.Name == "metadata.json" {
+			if header.Typeflag == tar.TypeReg && header.Name == constants.MetadataFileName {
 				metadataJSONReader = io.NopCloser(reader)
 			}
 
@@ -157,15 +158,15 @@ func LoadMetadataFromRegistry(registry string, imageRepository string, metadataI
 	var metadata Tools
 	err = containers.GetFirstLayerFromRegistry(context.Background(), rc, t.GetRef(), p, func(reader io.ReadCloser) error {
 		err = archive.ProcessTarContents(reader, func(reader *tar.Reader, header *tar.Header) error {
-			if header.Typeflag == tar.TypeReg && header.Name == "metadata.json" {
+			if header.Typeflag == tar.TypeReg && header.Name == constants.MetadataFileName {
 				data, err := io.ReadAll(reader)
 				if err != nil {
-					return fmt.Errorf("error reading metadata.json: %s", err)
+					return fmt.Errorf("error reading %s: %s", constants.MetadataFileName, err)
 				}
 
 				err = json.Unmarshal(data, &metadata)
 				if err != nil {
-					return fmt.Errorf("error unmarshaling metadata.json: %s", err)
+					return fmt.Errorf("error unmarshaling %s: %s", constants.MetadataFileName, err)
 				}
 			}
 

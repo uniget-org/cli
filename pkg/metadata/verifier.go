@@ -3,12 +3,14 @@ package metadata
 import (
 	"fmt"
 
+	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/security"
 	"gitlab.com/uniget-org/cli/pkg/source"
 )
 
 type MetadataVerifier interface {
 	Verify(metadataSource *MetadataSource) error
+	String() string
 }
 
 type MetadataVerifierStruct struct {
@@ -36,8 +38,8 @@ func NewSigstoreMetadataVerifier(issuer string, issuerRegex string, san string, 
 
 func (v SigstoreMetadataVerifier) Verify(metadataSource *MetadataSource) error {
 	_, err := security.VerifySigstoreBundleForArtifact(
-		metadataSource.Files["metadata.json"],
-		metadataSource.Files["metadata.json.sigstore.json"],
+		metadataSource.Files[constants.MetadataFileName],
+		metadataSource.Files[constants.MetadataFileName+".sigstore.json"],
 		v.issuer,
 		v.issuerRegex,
 		v.san,
@@ -50,6 +52,10 @@ func (v SigstoreMetadataVerifier) Verify(metadataSource *MetadataSource) error {
 	return nil
 }
 
+func (v SigstoreMetadataVerifier) String() string {
+	return fmt.Sprintf("SigstoreMetadataVerifier{SignatureSource: %v, issuer: %s, issuerRegex: %s, san: %s, sanRegex: %s}", v.SignatureSource, v.issuer, v.issuerRegex, v.san, v.sanRegex)
+}
+
 type NullMetadataVerifier struct {
 	MetadataVerifierStruct
 }
@@ -60,4 +66,8 @@ func NewNullMetadataVerifier() *NullMetadataVerifier {
 
 func (v NullMetadataVerifier) Verify(metadataSource *MetadataSource) error {
 	return nil
+}
+
+func (v NullMetadataVerifier) String() string {
+	return fmt.Sprintf("NullMetadataVerifier{SignatureSource: %v}", v.SignatureSource)
 }

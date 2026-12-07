@@ -40,3 +40,7 @@ func (d *WebBackend) GetCompression(source *Source) (containers.Compression, err
 
 	return compression, nil
 }
+
+func (d *WebBackend) String() string {
+	return "WebBackend{}"
+}

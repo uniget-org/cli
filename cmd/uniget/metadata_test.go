@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gitlab.com/uniget-org/cli/internal/constants"
 )
 
 const testMetadata = `{
@@ -53,7 +55,7 @@ func seedMetadata(t *testing.T) string {
 	t.Setenv("UNIGET_PREFIX", prefix)
 	t.Setenv("UNIGET_IGNORE_METADATA_SIGNATURE", "1")
 
-	metadataFile := filepath.Join(prefix, "var", "cache", "uniget", "metadata.json")
+	metadataFile := filepath.Join(prefix, "var", "cache", "uniget", constants.MetadataFileName)
 	if err := os.MkdirAll(filepath.Dir(metadataFile), 0o750); err != nil {
 		t.Fatalf("failed to create metadata directory: %v", err)
 	}

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"reflect"
 	"runtime"
@@ -8,7 +9,10 @@ import (
 	"strings"
 
 	"github.com/pterm/pterm"
+	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/logging"
+	"gitlab.com/uniget-org/cli/pkg/metadata"
+	"gitlab.com/uniget-org/cli/pkg/source"
 	"gitlab.com/uniget-org/cli/pkg/tool"
 )
 
@@ -35,9 +39,18 @@ type Config struct {
 	HooksPreUninstallDirectory  string
 	HooksPostUninstallDirectory string
 	VerifyImageSignature        bool `env:"UNIGET_VERIFY_IMAGE_SIGNATURE"`
+	MetadataSources             map[string]*metadata.MetadataSource
 }
 
 func NewDefaultConfig(opts ...ConfigOption) *Config {
+	src := &source.Source{
+		URL: "oci://ghcr.io/uniget-org/tools/metadata:main",
+	}
+	downloader, err := source.NewBackendFromScheme(src)
+	if err != nil {
+		logging.Error.Printfln("Failed to create downloader: %v", err)
+		os.Exit(1)
+	}
 	config := &Config{
 		Os:                   runtime.GOOS,
 		AltArch:              runtime.GOARCH,
@@ -52,6 +65,23 @@ func NewDefaultConfig(opts ...ConfigOption) *Config {
 		IntegrateEtc:         false,
 		IntegrateAll:         false,
 		VerifyImageSignature: true,
+		MetadataSources: map[string]*metadata.MetadataSource{
+			"uniget": {
+				Source:     src,
+				Downloader: &downloader,
+				Unpacker:   nil,
+				Files: map[string]string{
+					constants.MetadataFileName:                    constants.MetadataFileName,
+					constants.MetadataFileName + ".sigstore.json": constants.MetadataFileName + ".sigstore.json",
+				},
+				Verifier: metadata.NewSigstoreMetadataVerifier(
+					constants.SigstoreIssuer,
+					"",
+					"",
+					constants.SigstoreSubjectRegexp,
+				),
+			},
+		},
 	}
 	for _, opt := range opts {
 		opt(config)
@@ -106,6 +136,7 @@ func (c *Config) SetGlobalConfig(opts ...ConfigOption) {
 	c.CacheRoot = "var/cache"
 	c.LibRoot = "var/lib"
 	c.ConfigRoot = "etc"
+	c.MetadataSources["uniget"].Directory = c.GetMetadataFile()
 
 	for _, opt := range opts {
 		opt(c)
@@ -146,6 +177,7 @@ func (c *Config) SetUserConfig(opts ...ConfigOption) {
 	if c.ConfigRoot == "" {
 		c.ConfigRoot = ".config"
 	}
+	c.MetadataSources["uniget"].Directory = c.GetMetadataFile()
 
 	c.setDefaultPathRewriteRules()
 	c.PathRewriteRules = append(c.PathRewriteRules, []tool.PathRewrite{
@@ -214,5 +246,6 @@ func (c *Config) String() string {
 		"  HooksPreUninstallDirectory: " + c.GetHooksPreUninstallDirectory() + ", " + "\n" +
 		"  HooksPostUninstallDirectory: " + c.GetHooksPostUninstallDirectory() + ", " + "\n" +
 		"  VerifyImageSignature: " + strconv.FormatBool(c.VerifyImageSignature) + ", " + "\n" +
+		"  MetadataSources: " + fmt.Sprintf("%v", c.MetadataSources) + "\n" +
 		"}"
 }

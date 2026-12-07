@@ -11,6 +11,7 @@ import (
 
 type Unpacker interface {
 	Unpack(reader io.ReadCloser) error
+	String() string
 }
 
 func NewUnpackerFromCompression(compression containers.Compression) (Unpacker, error) {
@@ -54,6 +55,9 @@ func (u TarGzUnpacker) Unpack(upstreamReader io.ReadCloser) error {
 
 	return nil
 }
+func (u TarGzUnpacker) String() string {
+	return "TarGzUnpacker{}"
+}
 
 type TarZstdUnpacker struct{}
 
@@ -83,6 +87,9 @@ func (u TarZstdUnpacker) Unpack(upstreamReader io.ReadCloser) error {
 
 	return nil
 }
+func (u TarZstdUnpacker) String() string {
+	return "TarZstdUnpacker{}"
+}
 
 type NullUnpacker struct{}
 
@@ -92,4 +99,7 @@ func NewNullUnpacker() Unpacker {
 
 func (u NullUnpacker) Unpack(upstreamReader io.ReadCloser) error {
 	return nil
+}
+func (u NullUnpacker) String() string {
+	return "NullUnpacker{}"
 }

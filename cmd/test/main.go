@@ -14,8 +14,8 @@ func main() {
 		".",
 		nil,
 		map[string]string{
-			"metadata.json":               "metadata.json",
-			"metadata.json.sigstore.json": "metadata.json.sigstore.json",
+			constants.MetadataFileName:                    constants.MetadataFileName,
+			constants.MetadataFileName + ".sigstore.json": constants.MetadataFileName + ".sigstore.json",
 		},
 		metadata.NewSigstoreMetadataVerifier(
 			constants.SigstoreIssuer,

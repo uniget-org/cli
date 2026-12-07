@@ -70,3 +70,7 @@ func (d *OciBackend) GetFromRegistry(source *Source, p tui.ProgressReader, callb
 func (d *OciBackend) GetCompression(source *Source) (containers.Compression, error) {
 	return d.Compression, nil
 }
+
+func (d *OciBackend) String() string {
+	return "OciBackend{}"
+}

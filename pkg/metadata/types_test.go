@@ -48,6 +48,10 @@ func (d *fakeDownloader) GetCompression(src *source.Source) (containers.Compress
 	return d.compression, nil
 }
 
+func (d *fakeDownloader) String() string {
+	return "fakeDownloader{}"
+}
+
 type fakeUnpacker struct {
 	err     error
 	called  bool
@@ -69,6 +73,10 @@ func (u *fakeUnpacker) Unpack(reader io.ReadCloser) error {
 	return u.err
 }
 
+func (u *fakeUnpacker) String() string {
+	return "fakeUnpacker{}"
+}
+
 type fakeVerifier struct {
 	err            error
 	called         bool
@@ -80,6 +88,10 @@ func (v *fakeVerifier) Verify(metadataSource *MetadataSource) error {
 	v.metadataSource = metadataSource
 
 	return v.err
+}
+
+func (v *fakeVerifier) String() string {
+	return "fakeVerifier{}"
 }
 
 func TestNewMetadataSource(t *testing.T) {

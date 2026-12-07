@@ -1,16 +1,11 @@
 package config
 
 import (
-	"context"
 	"fmt"
-	"io"
 	"os"
-
-	"github.com/google/safearchive/tar"
 
 	"gitlab.com/uniget-org/cli/internal/common"
 	"gitlab.com/uniget-org/cli/internal/constants"
-	"gitlab.com/uniget-org/cli/pkg/archive"
 	"gitlab.com/uniget-org/cli/pkg/containers"
 	"gitlab.com/uniget-org/cli/pkg/logging"
 	myos "gitlab.com/uniget-org/cli/pkg/os"
@@ -37,43 +32,9 @@ func (c *Config) HasMetadataUpdate(revision string) (bool, error) {
 
 func (c *Config) DownloadMetadata() error {
 	c.AssertCacheDirectory()
-	t, err := containers.FindToolRef([]string{constants.Registry}, []string{constants.ImageRepository}, "metadata", constants.MetadataImageTag)
-	if err != nil {
-		return fmt.Errorf("error finding metadata: %s", err)
-	}
-	rc := containers.GetRegclient()
-	defer func() {
-		err := rc.Close(context.Background(), t.GetRef())
-		if err != nil {
-			logging.Warning.Printfln("error closing registry client: %s", err)
-		}
-	}()
-
-	logging.Debugf("Changing directory to %s", c.GetCacheDirectory())
-	err = os.Chdir(c.GetCacheDirectory())
-	if err != nil {
-		return fmt.Errorf("error changing directory to %s: %s", c.GetCacheDirectory(), err)
-	}
 
 	progressReader := common.CreateProgressReader("Downloading metadata", c.Debug || c.Trace)
-	logging.Debugf("Extracting archive to %s", c.GetCacheDirectory())
-	err = containers.GetFirstLayerFromRegistry(context.Background(), rc, t.GetRef(), progressReader, func(reader io.ReadCloser) error {
-		err := archive.ProcessTarContents(reader, func(reader *tar.Reader, header *tar.Header) error {
-			err := archive.CallbackExtractTarItem(reader, header)
-			if err != nil {
-				return fmt.Errorf("error extracting tar item: %s", err)
-			}
-			return nil
-		})
-		if err != nil {
-			return fmt.Errorf("error processing tar contents: %s", err)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("error getting first layer from registry: %s", err)
-	}
+	c.MetadataSources["uniget"].Download(progressReader)
 
 	return nil
 }

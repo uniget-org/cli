@@ -40,3 +40,7 @@ func (d *FileBackend) GetCompression(source *Source) (containers.Compression, er
 
 	return compression, nil
 }
+
+func (d *FileBackend) String() string {
+	return "FileBackend{}"
+}
