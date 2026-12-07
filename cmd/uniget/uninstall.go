@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/pterm/pterm"
@@ -212,20 +211,10 @@ func uninstallFiles(installedFiles []string) error {
 			continue
 		}
 
-		if !filepath.IsLocal(filepath.Clean(file)) {
-			logging.Warning.Printfln("Skipping %s because it is not safe to remove", file)
-			continue
-		}
-
-		_, err = root.Lstat(file) // #nosec G703 - Path is checked for correct prefix
-		if err != nil {
-			logging.Debugf("Unable to stat %s: %s", file, err)
-			continue
-		}
-
 		err = root.Remove(file) // #nosec G703 - Path is checked for correct prefix
 		if err != nil {
-			return fmt.Errorf("unable to remove %s: %s", file, err)
+			logging.Debugf("Unable to remove %s: %s", file, err)
+			continue
 		}
 	}
 
