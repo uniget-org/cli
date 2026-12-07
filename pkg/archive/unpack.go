@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/google/safearchive/tar"
 	"github.com/google/safeopen"
@@ -67,13 +68,13 @@ func CallbackExtractTarItem(reader *tar.Reader, header *tar.Header) error {
 
 	workDir, err := os.Getwd()
 	if err != nil {
-		return fmt.Errorf("error getting working directory")
+		return fmt.Errorf("error getting working directory: %s", err)
 	}
 	logging.Debugf("Current directory: %s", workDir)
 
-	name := filepath.Clean(header.Name)
-	if !filepath.IsLocal(name) {
-		return fmt.Errorf("refusing to extract %q outside of %q", header.Name, workDir)
+	cleanHeaderName := strings.TrimPrefix(filepath.Clean(header.Name), workDir+"/")
+	if !filepath.IsLocal(cleanHeaderName) {
+		return fmt.Errorf("refusing to extract %q outside of %q (%s)", header.Name, workDir, cleanHeaderName)
 	}
 
 	root, err := os.OpenRoot(workDir)
@@ -88,21 +89,21 @@ func CallbackExtractTarItem(reader *tar.Reader, header *tar.Header) error {
 	case tar.TypeReg:
 		logging.Debugf("File: %s", header.Name)
 
-		err = ExtractFileFromTar(workDir, name, reader, header)
+		err = ExtractFileFromTar(workDir, cleanHeaderName, reader, header)
 		if err != nil {
-			return fmt.Errorf("ExtractTarGz: ExtractFileFromTar() failed for %s: %s", name, err.Error())
+			return fmt.Errorf("ExtractTarGz: ExtractFileFromTar() failed for %s: %s", cleanHeaderName, err.Error())
 		}
 
 	case tar.TypeSymlink, tar.TypeLink:
 		logging.Tracef("Untarring (sym)link %s -> %s", header.Name, header.Linkname)
 
-		err = myos.ValidateLinkTarget(workDir, name, header)
+		err = myos.ValidateLinkTarget(workDir, cleanHeaderName, header)
 		if err != nil {
 			return err
 		}
 
 		// Check if (sym)link already exists
-		_, err := root.Lstat(name)
+		_, err := root.Lstat(cleanHeaderName)
 		if err == nil {
 			logging.Debugf("Symlink %s already exists", header.Name)
 			return nil
@@ -112,7 +113,7 @@ func CallbackExtractTarItem(reader *tar.Reader, header *tar.Header) error {
 		}
 
 		// Create directories for (sym)link
-		dir := filepath.Dir(name)
+		dir := filepath.Dir(cleanHeaderName)
 		logging.Tracef("Creating directory %s", dir)
 		if dir != "." {
 			err = root.MkdirAll(dir, 0755) // #nosec G301 -- Tools must be world readable
@@ -124,14 +125,14 @@ func CallbackExtractTarItem(reader *tar.Reader, header *tar.Header) error {
 		// Create (sym)link
 		if header.Typeflag == tar.TypeLink {
 			linkName := filepath.Clean(header.Linkname)
-			err = root.Link(linkName, name)
+			err = root.Link(linkName, cleanHeaderName)
 			if err != nil {
-				return fmt.Errorf("ExtractTarGz: Link() failed for %s -> %s: %s", linkName, name, err.Error())
+				return fmt.Errorf("ExtractTarGz: Link() failed for %s -> %s: %s", linkName, cleanHeaderName, err.Error())
 			}
 		} else {
-			err = root.Symlink(header.Linkname, name)
+			err = root.Symlink(header.Linkname, cleanHeaderName)
 			if err != nil {
-				return fmt.Errorf("ExtractTarGz: Symlink() failed for %s -> %s: %s", header.Linkname, name, err.Error())
+				return fmt.Errorf("ExtractTarGz: Symlink() failed for %s -> %s: %s", header.Linkname, cleanHeaderName, err.Error())
 			}
 		}
 
@@ -142,7 +143,13 @@ func CallbackExtractTarItem(reader *tar.Reader, header *tar.Header) error {
 }
 
 func ExtractFileFromTar(workDir string, path string, reader *tar.Reader, header *tar.Header) error {
-	cleanPath := filepath.Clean(path)
+	workDir, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("error getting working directory: %s", err)
+	}
+	logging.Debugf("Current directory: %s", workDir)
+
+	cleanPath := strings.TrimPrefix(filepath.Clean(path), workDir+"/")
 	if !filepath.IsLocal(cleanPath) {
 		return fmt.Errorf("refusing to extract %q outside of %q", path, workDir)
 	}
@@ -159,7 +166,7 @@ func ExtractFileFromTar(workDir string, path string, reader *tar.Reader, header 
 	}
 	mode := os.FileMode(header.Mode & int64(os.ModePerm))
 
-	err := myos.CreateSubdirectoriesForPath(workDir, cleanPath)
+	err = myos.CreateSubdirectoriesForPath(workDir, cleanPath)
 	if err != nil {
 		return fmt.Errorf("ExtractTarGz: CreateSubdirectoriesForPath() failed for %s in %s: %s", path, workDir, err.Error())
 	}
