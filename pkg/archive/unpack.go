@@ -143,15 +143,9 @@ func CallbackExtractTarItem(reader *tar.Reader, header *tar.Header) error {
 }
 
 func ExtractFileFromTar(workDir string, path string, reader *tar.Reader, header *tar.Header) error {
-	workDir, err := os.Getwd()
-	if err != nil {
-		return fmt.Errorf("error getting working directory: %s", err)
-	}
-	logging.Debugf("Current directory: %s", workDir)
-
 	cleanPath := strings.TrimPrefix(filepath.Clean(path), workDir+"/")
 	if !filepath.IsLocal(cleanPath) {
-		return fmt.Errorf("refusing to extract %q outside of %q", path, workDir)
+		return fmt.Errorf("refusing to extract %q outside of %q (%s)", path, workDir, cleanPath)
 	}
 
 	// Only permission bits are applied. Special bits from the archive
@@ -166,7 +160,7 @@ func ExtractFileFromTar(workDir string, path string, reader *tar.Reader, header 
 	}
 	mode := os.FileMode(header.Mode & int64(os.ModePerm))
 
-	err = myos.CreateSubdirectoriesForPath(workDir, cleanPath)
+	err := myos.CreateSubdirectoriesForPath(workDir, cleanPath)
 	if err != nil {
 		return fmt.Errorf("ExtractTarGz: CreateSubdirectoriesForPath() failed for %s in %s: %s", path, workDir, err.Error())
 	}
