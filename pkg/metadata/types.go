@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 	"gitlab.com/uniget-org/cli/pkg/source"
 	"gitlab.com/uniget-org/cli/pkg/tool"
 	"gitlab.com/uniget-org/cli/pkg/tui"
@@ -46,12 +47,14 @@ func NewMetadataSource(
 }
 
 func (m *MetadataSource) Download(p tui.ProgressReader) error {
+	logging.Debugf("Change to target directory: %s", m.Directory)
 	err := os.Chdir(m.Directory)
 	if err != nil {
 		return fmt.Errorf("error changing directory to %s: %s", m.Directory, err)
 	}
 
 	var sourceReader io.ReadCloser
+	logging.Debugf("Starting download of metadata from URL: %s", m.Source.URL)
 	err = (*m.Downloader).Get(m.Source, p, func(reader io.ReadCloser) error {
 		sourceReader = reader
 		return nil
@@ -64,22 +67,28 @@ func (m *MetadataSource) Download(p tui.ProgressReader) error {
 	}
 
 	if m.Unpacker == nil {
+		logging.Debugf("No unpacker provided, determining compression for dynamic unpacker")
 		compression, err := (*m.Downloader).GetCompression(m.Source)
 		if err != nil {
 			return fmt.Errorf("error getting compression: %s", err)
 		}
+		logging.Debugf("Determined compression: %s", compression)
 		dynamicUnpacker, err := NewUnpackerFromCompression(compression)
 		if err != nil {
 			return fmt.Errorf("error creating unpacker: %s", err)
 		}
 		m.Unpacker = &dynamicUnpacker
+		logging.Debugf("Created dynamic unpacker: %v", dynamicUnpacker)
 	}
+
+	logging.Debugf("Starting unpacking of metadata")
 	err = (*m.Unpacker).Unpack(sourceReader)
 	if err != nil {
 		return fmt.Errorf("error unpacking metadata: %s", err)
 	}
 
 	if m.Verifier != nil {
+		logging.Debugf("Starting verification of metadata")
 		err = (*m.Verifier).Verify(m)
 		if err != nil {
 			return fmt.Errorf("error verifying metadata: %s", err)

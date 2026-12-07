@@ -136,7 +136,7 @@ func (c *Config) SetGlobalConfig(opts ...ConfigOption) {
 	c.CacheRoot = "var/cache"
 	c.LibRoot = "var/lib"
 	c.ConfigRoot = "etc"
-	c.MetadataSources["uniget"].Directory = c.GetMetadataFile()
+	c.MetadataSources["uniget"].Directory = c.GetCacheDirectory()
 
 	for _, opt := range opts {
 		opt(c)
@@ -177,7 +177,7 @@ func (c *Config) SetUserConfig(opts ...ConfigOption) {
 	if c.ConfigRoot == "" {
 		c.ConfigRoot = ".config"
 	}
-	c.MetadataSources["uniget"].Directory = c.GetMetadataFile()
+	c.MetadataSources["uniget"].Directory = c.GetCacheDirectory()
 
 	c.setDefaultPathRewriteRules()
 	c.PathRewriteRules = append(c.PathRewriteRules, []tool.PathRewrite{
