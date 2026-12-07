@@ -369,7 +369,7 @@ func TestMetadataSourceDownload(t *testing.T) {
 		if _, ok := (*metadataSource.Unpacker).(*TarZstdUnpacker); !ok {
 			t.Errorf("created unpacker = %T, want *TarZstdUnpacker", *metadataSource.Unpacker)
 		}
-		content, err := os.ReadFile(filepath.Join(directory, "payload.txt"))
+		content, err := os.ReadFile(filepath.Join(directory, "payload.txt")) // #nosec G304 - This is a test
 		if err != nil {
 			t.Fatalf("expected extracted payload.txt to exist: %v", err)
 		}

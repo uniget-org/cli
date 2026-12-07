@@ -34,7 +34,10 @@ func (c *Config) DownloadMetadata() error {
 	c.AssertCacheDirectory()
 
 	progressReader := common.CreateProgressReader("Downloading metadata", c.Debug || c.Trace)
-	c.MetadataSources["uniget"].Download(progressReader)
+	err := c.MetadataSources["uniget"].Download(progressReader)
+	if err != nil {
+		return fmt.Errorf("failed to download metadata: %w", err)
+	}
 
 	return nil
 }

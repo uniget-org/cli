@@ -93,7 +93,7 @@ func TestTarZstdUnpackerUnpack(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Unpack() unexpected error: %v", err)
 		}
-		content, err := os.ReadFile(filepath.Join(directory, "dir", "nested.txt"))
+		content, err := os.ReadFile(filepath.Join(directory, "dir", "nested.txt")) // #nosec G304 - This is a test
 		if err != nil {
 			t.Fatalf("expected extracted nested.txt to exist: %v", err)
 		}

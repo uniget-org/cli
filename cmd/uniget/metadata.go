@@ -37,7 +37,7 @@ var listMetadataCmd = &cobra.Command{
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		for name := range configuration.MetadataSources {
-			cmd.OutOrStdout().Write([]byte(name + "\n"))
+			_, _ = cmd.OutOrStdout().Write([]byte(name + "\n"))
 		}
 
 		return nil
@@ -55,7 +55,7 @@ var describeMetadataCmd = &cobra.Command{
 		if _, ok := configuration.MetadataSources[metadataName]; !ok {
 			return fmt.Errorf("metadata source %q not found", metadataName)
 		}
-		fmt.Fprintln(cmd.OutOrStdout(), configuration.MetadataSources[metadataName].String())
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), configuration.MetadataSources[metadataName].String())
 
 		return nil
 	},
@@ -81,7 +81,10 @@ var downloadMetadataCmd = &cobra.Command{
 		metadataSource := configuration.MetadataSources[metadataName]
 
 		progressReader := common.CreateProgressReader("Downloading metadata", configuration.Debug || configuration.Trace)
-		metadataSource.Download(progressReader)
+		err = metadataSource.Download(progressReader)
+		if err != nil {
+			return fmt.Errorf("failed to download metadata: %w", err)
+		}
 
 		return nil
 	},
