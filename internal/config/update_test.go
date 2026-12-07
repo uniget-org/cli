@@ -9,7 +9,10 @@ import (
 func TestLoadMetadataFromMissingFile(t *testing.T) {
 	t.Setenv("UNIGET_IGNORE_METADATA_SIGNATURE", "1")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	tools, err := config.LoadMetadata(filepath.Join(t.TempDir(), "does-not-exist.json"))
 	if err == nil {
 		t.Fatalf("expected error, got nil")
@@ -27,7 +30,10 @@ func TestLoadMetadata(t *testing.T) {
 		t.Fatalf("failed to write metadata file: %v", err)
 	}
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	tools, err := config.LoadMetadata(filename)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)

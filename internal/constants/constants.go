@@ -10,6 +10,11 @@ var (
 	Header string
 	Slogan = "The universal installer and updater for (container) tools" + "\n" +
 		"                                       https://uniget.dev"
+
+	ConfigPaths = []string{
+		"/etc/uniget/config.yaml",
+		"$HOME/.config/uniget/config.yaml",
+	}
 )
 
 const (

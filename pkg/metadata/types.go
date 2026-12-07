@@ -107,5 +107,13 @@ func (m *MetadataSource) Load() (*tool.Tools, error) {
 	return tools, nil
 }
 func (m *MetadataSource) String() string {
-	return fmt.Sprintf("MetadataSource{Source: %v, Downloader: %s, Directory: %s, Files: %v, Verifier: %s}", m.Source, (*m.Downloader).String(), m.Directory, m.Files, (*m.Verifier).String())
+	downloader := "<nil>"
+	if m.Downloader != nil {
+		downloader = (*m.Downloader).String()
+	}
+	verifier := "<nil>"
+	if m.Verifier != nil {
+		verifier = (*m.Verifier).String()
+	}
+	return fmt.Sprintf("MetadataSource{Source: %v, Downloader: %s, Directory: %s, Files: %v, Verifier: %s}", m.Source, downloader, m.Directory, m.Files, verifier)
 }

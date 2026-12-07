@@ -17,7 +17,12 @@ func setupHooksDirectory(t *testing.T) string {
 	t.Helper()
 
 	dir := t.TempDir()
-	configuration = config.NewDefaultConfig(config.WithPrefix(dir))
+	t.Setenv("HOME", t.TempDir())
+	newConfiguration, err := config.NewDefaultConfig(config.WithPrefix(dir))
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
+	configuration = newConfiguration
 	configuration.ConfigRoot = "etc"
 
 	hooksDirectory := configuration.GetHooksRootDirectory()

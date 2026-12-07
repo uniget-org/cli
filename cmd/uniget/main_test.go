@@ -35,7 +35,12 @@ type cobraTestOpts struct {
 func runCobraTest(t *testing.T, opts *cobraTestOpts, args ...string) (string, error) {
 	t.Helper()
 
-	configuration = config.NewDefaultConfig()
+	t.Setenv("HOME", t.TempDir())
+	newConfiguration, err := config.NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
+	configuration = newConfiguration
 	resetCommandFlags()
 
 	buf := new(bytes.Buffer)
@@ -50,7 +55,7 @@ func runCobraTest(t *testing.T, opts *cobraTestOpts, args ...string) (string, er
 	logging.ErrorWriter = rootCmd.ErrOrStderr()
 	logging.Init()
 
-	err := rootCmd.Execute()
+	err = rootCmd.Execute()
 	return strings.TrimSpace(buf.String()), err
 }
 

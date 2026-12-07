@@ -1,0 +1,48 @@
+package main
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"gitlab.com/uniget-org/cli/internal/config"
+	"gitlab.com/uniget-org/cli/internal/constants"
+)
+
+func initConfigCmd() {
+	configCmd.AddCommand(viewConfigCmd)
+	rootCmd.AddCommand(configCmd)
+}
+
+var configCmd = &cobra.Command{
+	Use:     "config",
+	Aliases: []string{},
+	Short:   "Manage config",
+	Long:    constants.Header + "\nManage config",
+	Hidden:  true,
+	Args:    cobra.NoArgs,
+}
+
+var viewConfigCmd = &cobra.Command{
+	Use:     "view",
+	Aliases: []string{},
+	Short:   "View config",
+	Long:    constants.Header + "\nView config",
+	Hidden:  true,
+	Args:    cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		yamlConfig, err := config.NewDefaultConfig()
+		if err != nil {
+			return fmt.Errorf("failed to create default config: %w", err)
+		}
+
+		err = config.ReadConfigFromFile(yamlConfig)
+		if err != nil {
+			return fmt.Errorf("failed to read config: %w", err)
+		}
+
+		fmt.Printf("Config: %+v\n", yamlConfig)
+
+		return nil
+	},
+}

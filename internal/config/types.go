@@ -10,23 +10,124 @@ import (
 
 	"github.com/pterm/pterm"
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/containers"
 	"gitlab.com/uniget-org/cli/pkg/logging"
 	"gitlab.com/uniget-org/cli/pkg/metadata"
 	"gitlab.com/uniget-org/cli/pkg/source"
 	"gitlab.com/uniget-org/cli/pkg/tool"
+	"go.yaml.in/yaml/v3"
 )
+
+type UnpackerEnum string
+
+const (
+	UnpackerNone    UnpackerEnum = "none"
+	UnpackerTarGz   UnpackerEnum = "tar.gz"
+	UnpackerTarZstd UnpackerEnum = "tar.zstd"
+)
+
+func (u UnpackerEnum) String() string {
+	return string(u)
+}
+
+type VerifierEnum string
+
+const (
+	VerifierNone     VerifierEnum = "none"
+	VerifierSigstore VerifierEnum = "sigstore"
+)
+
+func (v VerifierEnum) String() string {
+	return string(v)
+}
+
+type VerifierConfig struct {
+	Type    VerifierEnum      `yaml:"type"`
+	Options map[string]string `yaml:"options"`
+}
+
+type MetadataConfig struct {
+	URL      string         `yaml:"url"`
+	Unpacker UnpackerEnum   `yaml:"unpacker"`
+	Files    []string       `yaml:"files"`
+	Verifier VerifierConfig `yaml:"verifier"`
+}
+
+func (m MetadataConfig) ToMetadataSource(directory string) (*metadata.MetadataSource, error) {
+	if len(m.URL) == 0 {
+		return nil, fmt.Errorf("requires url")
+	}
+
+	files := make(map[string]string, len(m.Files)+1)
+	for _, file := range m.Files {
+		files[file] = file
+	}
+	if len(files) == 0 {
+		files[constants.MetadataFileName] = constants.MetadataFileName
+	}
+
+	var unpacker *metadata.Unpacker
+	switch m.Unpacker {
+	case UnpackerNone:
+		unpackerValue := metadata.NewNullUnpacker()
+		unpacker = &unpackerValue
+	case UnpackerTarGz:
+		unpackerValue, err := metadata.NewUnpackerFromCompression(containers.CompressionGzip)
+		if err != nil {
+			return nil, fmt.Errorf("error creating unpacker: %w", err)
+		}
+		unpacker = &unpackerValue
+	case UnpackerTarZstd:
+		unpackerValue, err := metadata.NewUnpackerFromCompression(containers.CompressionZstd)
+		if err != nil {
+			return nil, fmt.Errorf("error creating unpacker: %w", err)
+		}
+		unpacker = &unpackerValue
+	default:
+		if len(m.Unpacker) > 0 {
+			return nil, fmt.Errorf("unknown unpacker: %s", m.Unpacker)
+		}
+		// No unpacker given. The unpacker is determined dynamically from the
+		// compression at download time.
+	}
+
+	var verifier *metadata.MetadataVerifier
+	switch m.Verifier.Type {
+	case VerifierSigstore:
+		issuer := constants.SigstoreIssuer
+		sanRegex := constants.SigstoreSubjectRegexp
+		if len(m.Verifier.Options["issuer"]) > 0 {
+			issuer = m.Verifier.Options["issuer"]
+		}
+		if len(m.Verifier.Options["san_regex"]) > 0 {
+			sanRegex = m.Verifier.Options["san_regex"]
+		}
+		// Sigstore verification requires the signature file.
+		files[constants.MetadataFileName+".sigstore.json"] = constants.MetadataFileName + ".sigstore.json"
+		verifier = metadata.NewSigstoreMetadataVerifier(issuer, "", "", sanRegex)
+	case VerifierNone:
+		verifierValue := metadata.MetadataVerifier(metadata.NewNullMetadataVerifier())
+		verifier = &verifierValue
+	case "":
+		// No verifier given. Verification is skipped.
+	default:
+		return nil, fmt.Errorf("unknown verifier type: %s", m.Verifier.Type)
+	}
+
+	return metadata.NewMetadataSource(m.URL, directory, unpacker, files, verifier)
+}
 
 type Config struct {
 	Os                          string
 	Arch                        string
 	AltArch                     string
-	LogLevel                    string `env:"UNIGET_LOGLEVEL"`
+	LogLevel                    string `yaml:"log_level" env:"UNIGET_LOGLEVEL"`
 	Debug                       bool   `env:"UNIGET_DEBUG"`
 	Trace                       bool   `env:"UNIGET_TRACE"`
-	User                        bool   `env:"UNIGET_USER"`
-	AutoUpdate                  bool   `env:"UNIGET_AUTOUPDATE"`
-	Prefix                      string `env:"UNIGET_PREFIX"`
-	Target                      string `env:"UNIGET_TARGET"`
+	User                        bool   `yaml:"user" env:"UNIGET_USER"`
+	AutoUpdate                  bool   `yaml:"auto_update" env:"UNIGET_AUTOUPDATE"`
+	Prefix                      string `yaml:"prefix" env:"UNIGET_PREFIX"`
+	Target                      string `yaml:"target" env:"UNIGET_TARGET"`
 	CacheRoot                   string
 	LibRoot                     string
 	ConfigRoot                  string
@@ -38,11 +139,34 @@ type Config struct {
 	HooksPostInstallDirectory   string
 	HooksPreUninstallDirectory  string
 	HooksPostUninstallDirectory string
-	VerifyImageSignature        bool `env:"UNIGET_VERIFY_IMAGE_SIGNATURE"`
-	MetadataSources             map[string]*metadata.MetadataSource
+	VerifyImageSignature        bool                                `env:"UNIGET_VERIFY_IMAGE_SIGNATURE"`
+	MetadataSources             map[string]*metadata.MetadataSource `yaml:"metadata"`
 }
 
-func NewDefaultConfig(opts ...ConfigOption) *Config {
+func ReadConfigFromFile(config *Config) error {
+	for _, path := range constants.ConfigPaths {
+		path = os.ExpandEnv(path)
+
+		if _, err := os.Stat(path); err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return fmt.Errorf("failed to stat config %s: %w", path, err)
+		}
+
+		data, err := os.ReadFile(path) // #nosec G304 - Paths are hardcoded, environment is under user control
+		if err != nil {
+			return fmt.Errorf("failed to read config from %s: %w", path, err)
+		}
+
+		if err := yaml.Unmarshal(data, config); err != nil {
+			return fmt.Errorf("failed to unmarshal config from %s: %w", path, err)
+		}
+	}
+	return nil
+}
+
+func NewDefaultConfig(opts ...ConfigOption) (*Config, error) {
 	src := &source.Source{
 		URL: "oci://ghcr.io/uniget-org/tools/metadata:main",
 	}
@@ -87,11 +211,14 @@ func NewDefaultConfig(opts ...ConfigOption) *Config {
 		opt(config)
 	}
 
+	err = ReadConfigFromFile(config)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read config: %w", err)
+	}
+
 	t := reflect.TypeOf(*config)
 	v := reflect.ValueOf(config).Elem()
-	for i := 0; i < t.NumField(); i++ {
-		fieldDef := t.Field(i)
-
+	for fieldDef := range t.Fields() {
 		envVarName := fieldDef.Tag.Get("env")
 		if len(envVarName) > 0 && len(os.Getenv(envVarName)) > 0 {
 			field := v.FieldByName(fieldDef.Name)
@@ -129,7 +256,50 @@ func NewDefaultConfig(opts ...ConfigOption) *Config {
 		os.Exit(1)
 	}
 
-	return config
+	return config, nil
+}
+
+func (c *Config) UnmarshalYAML(value *yaml.Node) error {
+	raw := struct {
+		LogLevel        *string                    `yaml:"log_level"`
+		User            *bool                      `yaml:"user"`
+		AutoUpdate      *bool                      `yaml:"auto_update"`
+		Prefix          *string                    `yaml:"prefix"`
+		Target          *string                    `yaml:"target"`
+		MetadataSources map[string]*MetadataConfig `yaml:"metadata"`
+	}{}
+	if err := value.Decode(&raw); err != nil {
+		return err
+	}
+
+	if raw.LogLevel != nil {
+		c.LogLevel = *raw.LogLevel
+	}
+	if raw.User != nil {
+		c.User = *raw.User
+	}
+	if raw.AutoUpdate != nil {
+		c.AutoUpdate = *raw.AutoUpdate
+	}
+	if raw.Prefix != nil {
+		c.Prefix = *raw.Prefix
+	}
+	if raw.Target != nil {
+		c.Target = *raw.Target
+	}
+
+	for name, metadataConfig := range raw.MetadataSources {
+		if metadataConfig == nil {
+			return fmt.Errorf("metadata source %s requires url", name)
+		}
+		metadataSource, err := metadataConfig.ToMetadataSource("")
+		if err != nil {
+			return fmt.Errorf("metadata source %s: %w", name, err)
+		}
+		c.MetadataSources[name] = metadataSource
+	}
+
+	return nil
 }
 
 func (c *Config) SetGlobalConfig(opts ...ConfigOption) {

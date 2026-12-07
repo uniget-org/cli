@@ -159,6 +159,7 @@ func init() {
 	})
 
 	initBumpCmd()
+	initConfigCmd()
 	initCronCmd()
 	initDebugCmd()
 	initDescribeCmd()
@@ -191,7 +192,11 @@ func init() {
 func main() {
 	var err error
 
-	configuration = config.NewDefaultConfig()
+	configuration, err = config.NewDefaultConfig()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to build config: %v\n", err)
+		os.Exit(1)
+	}
 
 	if configuration.Os == "android" || configuration.Os == "darwin" {
 		if len(os.Getenv("UNIGET_EXPERIMENTAL")) == 0 {

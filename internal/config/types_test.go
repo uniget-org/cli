@@ -33,6 +33,9 @@ func clearConfigEnv(t *testing.T) {
 	} {
 		t.Setenv(name, "")
 	}
+	// NewDefaultConfig reads config files from constants.ConfigPaths. Isolate
+	// HOME so tests do not depend on a config file of the running user.
+	t.Setenv("HOME", t.TempDir())
 }
 
 func expectedArch(altArch string) string {
@@ -49,7 +52,10 @@ func expectedArch(altArch string) string {
 func TestNewDefaultConfig(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 
 	if config.AltArch != runtime.GOARCH {
 		t.Errorf("expected AltArch to be %s, got %s", runtime.GOARCH, config.AltArch)
@@ -106,7 +112,10 @@ func TestNewDefaultConfigWithEnv(t *testing.T) {
 	t.Setenv("UNIGET_CACHEDIRECTORY", "cache")
 	t.Setenv("UNIGET_VERIFY_IMAGE_SIGNATURE", "false")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 
 	if config.LogLevel != "debug" {
 		t.Errorf("expected LogLevel to be debug, got %s", config.LogLevel)
@@ -140,7 +149,10 @@ func TestNewDefaultConfigIgnoresInvalidEnv(t *testing.T) {
 	t.Setenv("UNIGET_CACHERETENTION", "notanumber")
 	t.Setenv("UNIGET_PREFIX", "")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 
 	if config.Debug != false {
 		t.Errorf("expected Debug to remain false")
@@ -154,7 +166,10 @@ func TestNewDefaultConfigWithIntegrateEnv(t *testing.T) {
 	clearConfigEnv(t)
 	t.Setenv("UNIGET_INTEGRATEALL", "true")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 
 	if config.IntegrateAll != true {
 		t.Errorf("expected IntegrateAll to be true")
@@ -170,7 +185,10 @@ func TestNewDefaultConfigWithIntegrateEnv(t *testing.T) {
 func TestSetGlobalConfig(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetGlobalConfig()
 
 	if config.CacheRoot != "var/cache" {
@@ -199,7 +217,10 @@ func TestSetGlobalConfig(t *testing.T) {
 func TestSetGlobalConfigWithIntegrateProfileD(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetGlobalConfig(WithIntegrateProfileD(true))
 
 	if len(config.PathRewriteRules) != 6 {
@@ -215,7 +236,10 @@ func TestSetUserConfig(t *testing.T) {
 	clearConfigEnv(t)
 	t.Setenv("HOME", "/home/tester")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetUserConfig()
 
 	if config.Prefix != "/home/tester" {
@@ -266,7 +290,10 @@ func TestSetUserConfigWithXDGDirectories(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", "/home/tester/state")
 	t.Setenv("XDG_CONFIG_HOME", "/home/tester/config")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetUserConfig()
 
 	if config.CacheRoot != "cache" {
@@ -285,7 +312,10 @@ func TestSetUserConfigWithXDGOutsideHome(t *testing.T) {
 	t.Setenv("HOME", "/home/tester")
 	t.Setenv("XDG_CACHE_HOME", "/var/cache/tester")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetUserConfig()
 
 	if config.CacheRoot != "/var/cache/tester" {
@@ -297,7 +327,10 @@ func TestSetUserConfigWithIntegrations(t *testing.T) {
 	clearConfigEnv(t)
 	t.Setenv("HOME", "/home/tester")
 
-	config := NewDefaultConfig()
+	config, err := NewDefaultConfig()
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetUserConfig(WithIntegrateProfileD(true), WithIntegrateEtc(true))
 
 	if len(config.PathRewriteRules) != 9 {
@@ -316,7 +349,10 @@ func TestSetUserConfigWithIntegrations(t *testing.T) {
 func TestString(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig(WithPrefix("/opt/uniget"))
+	config, err := NewDefaultConfig(WithPrefix("/opt/uniget"))
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetGlobalConfig()
 	output := config.String()
 

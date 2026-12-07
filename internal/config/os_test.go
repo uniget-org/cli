@@ -8,14 +8,20 @@ import (
 func TestAssertWritableTarget(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig(WithPrefix(t.TempDir()))
+	config, err := NewDefaultConfig(WithPrefix(t.TempDir()))
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.AssertWritableTarget()
 }
 
 func TestAssertLibDirectory(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig(WithPrefix(t.TempDir()))
+	config, err := NewDefaultConfig(WithPrefix(t.TempDir()))
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetGlobalConfig()
 	config.AssertLibDirectory()
 
@@ -27,7 +33,10 @@ func TestAssertLibDirectory(t *testing.T) {
 func TestAssertCacheDirectory(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig(WithPrefix(t.TempDir()))
+	config, err := NewDefaultConfig(WithPrefix(t.TempDir()))
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetGlobalConfig()
 	config.AssertCacheDirectory()
 
@@ -39,7 +48,10 @@ func TestAssertCacheDirectory(t *testing.T) {
 func TestAssertMetadataFileExists(t *testing.T) {
 	clearConfigEnv(t)
 
-	config := NewDefaultConfig(WithPrefix(t.TempDir()))
+	config, err := NewDefaultConfig(WithPrefix(t.TempDir()))
+	if err != nil {
+		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
+	}
 	config.SetGlobalConfig()
 	config.AssertCacheDirectory()
 
