@@ -2,7 +2,10 @@ package source
 
 import (
 	"fmt"
+	"strings"
 	"testing"
+
+	"gitlab.com/uniget-org/cli/pkg/containers"
 )
 
 func TestNewBackendFromScheme(t *testing.T) {
@@ -39,6 +42,44 @@ func TestNewBackendFromScheme(t *testing.T) {
 			}
 			if gotType, wantType := typeOf(d), typeOf(tt.want); gotType != wantType {
 				t.Errorf("NewBackendFromScheme(%q) returned %T, want %s", tt.url, d, wantType)
+			}
+		})
+	}
+}
+
+func TestGetCompressionFromFilename(t *testing.T) {
+	tests := []struct {
+		name        string
+		filename    string
+		want        containers.Compression
+		wantErr     bool
+		wantErrPart string
+	}{
+		{name: "tar.gz", filename: "metadata.tar.gz", want: containers.CompressionGzip},
+		{name: "tar.zst", filename: "metadata.tar.zst", want: containers.CompressionZstd},
+		{name: "tar", filename: "metadata.tar", want: containers.CompressionNone},
+		{name: "suffix only", filename: "foo.tar.gz", want: containers.CompressionGzip},
+		{name: "plain name", filename: "metadata.tgz", wantErr: true, wantErrPart: "unsupported file extension"},
+		{name: "empty", filename: "", wantErr: true, wantErrPart: "unsupported file extension"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			compression, err := GetCompressionFromFilename(tt.filename)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("GetCompressionFromFilename(%q) expected error, got nil", tt.filename)
+				}
+				if !strings.Contains(err.Error(), tt.wantErrPart) {
+					t.Errorf("GetCompressionFromFilename(%q) error = %q, want it to contain %q", tt.filename, err.Error(), tt.wantErrPart)
+				}
+
+				return
+			}
+			if err != nil {
+				t.Fatalf("GetCompressionFromFilename(%q) unexpected error: %v", tt.filename, err)
+			}
+			if compression != tt.want {
+				t.Errorf("GetCompressionFromFilename(%q) = %s, want %s", tt.filename, compression, tt.want)
 			}
 		})
 	}

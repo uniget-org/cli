@@ -50,16 +50,39 @@ func (m *MetadataSource) Download(p tui.ProgressReader) error {
 		return fmt.Errorf("error changing directory to %s: %s", m.Directory, err)
 	}
 
+	var sourceReader io.ReadCloser
 	err = (*m.Downloader).Get(m.Source, p, func(reader io.ReadCloser) error {
-		return (*m.Unpacker).Unpack(reader)
+		sourceReader = reader
+		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("error downloading metadata: %s", err)
 	}
+	if sourceReader == nil {
+		return fmt.Errorf("error downloading metadata: no data received")
+	}
 
-	err = (*m.Verifier).Verify(m)
+	if m.Unpacker == nil {
+		compression, err := (*m.Downloader).GetCompression(m.Source)
+		if err != nil {
+			return fmt.Errorf("error getting compression: %s", err)
+		}
+		dynamicUnpacker, err := NewUnpackerFromCompression(compression)
+		if err != nil {
+			return fmt.Errorf("error creating unpacker: %s", err)
+		}
+		m.Unpacker = &dynamicUnpacker
+	}
+	err = (*m.Unpacker).Unpack(sourceReader)
 	if err != nil {
-		return fmt.Errorf("error verifying metadata: %s", err)
+		return fmt.Errorf("error unpacking metadata: %s", err)
+	}
+
+	if m.Verifier != nil {
+		err = (*m.Verifier).Verify(m)
+		if err != nil {
+			return fmt.Errorf("error verifying metadata: %s", err)
+		}
 	}
 
 	return nil

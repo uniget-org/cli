@@ -9,11 +9,10 @@ import (
 )
 
 func main() {
-	tarGzUnpacker := metadata.NewTarGzUnpacker()
 	unigetMetadataSource, err := metadata.NewMetadataSource(
 		"oci://ghcr.io/uniget-org/tools/metadata:main",
 		".",
-		&tarGzUnpacker,
+		nil,
 		map[string]string{
 			"metadata.json":               "metadata.json",
 			"metadata.json.sigstore.json": "metadata.json.sigstore.json",
@@ -22,7 +21,7 @@ func main() {
 			constants.SigstoreIssuer,
 			"",
 			"",
-			"https://github\\.com/uniget-org/tools/\\.github/workflows/[^.]+\\.yml@refs/heads/main",
+			constants.SigstoreSubjectRegexp,
 		),
 	)
 	if err != nil {

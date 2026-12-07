@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"gitlab.com/uniget-org/cli/pkg/containers"
 	"gitlab.com/uniget-org/cli/pkg/tui"
 )
 
@@ -29,4 +30,13 @@ func (d *FileBackend) Get(source *Source, p tui.ProgressReader, callback func(re
 	defer f.Close()
 
 	return callback(f)
+}
+
+func (d *FileBackend) GetCompression(source *Source) (containers.Compression, error) {
+	compression, err := GetCompressionFromFilename(source.URL)
+	if err != nil {
+		return containers.CompressionNone, fmt.Errorf("error getting compression from filename: %w", err)
+	}
+
+	return compression, nil
 }

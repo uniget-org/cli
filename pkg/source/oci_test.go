@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"gitlab.com/uniget-org/cli/pkg/containers"
 	"gitlab.com/uniget-org/cli/pkg/tui"
 )
 
@@ -33,6 +34,33 @@ func TestNewOciDownloader(t *testing.T) {
 	if d == nil {
 		t.Fatal("NewOciDownloader() returned nil")
 	}
+}
+
+func TestOciBackend_GetCompression(t *testing.T) {
+	t.Run("zero value backend reports none", func(t *testing.T) {
+		d := NewOciDownloader()
+
+		compression, err := d.GetCompression(&Source{URL: "oci://example.com/foo:tag"})
+		if err != nil {
+			t.Fatalf("GetCompression() unexpected error: %v", err)
+		}
+		if compression != containers.CompressionNone {
+			t.Errorf("GetCompression() = %s, want %s", compression, containers.CompressionNone)
+		}
+	})
+
+	t.Run("returns compression detected during GetFromRegistry", func(t *testing.T) {
+		d := NewOciDownloader()
+		d.Compression = containers.CompressionZstd
+
+		compression, err := d.GetCompression(&Source{URL: "oci://example.com/foo:tag"})
+		if err != nil {
+			t.Fatalf("GetCompression() unexpected error: %v", err)
+		}
+		if compression != containers.CompressionZstd {
+			t.Errorf("GetCompression() = %s, want %s", compression, containers.CompressionZstd)
+		}
+	})
 }
 
 func TestOciBackend_Get(t *testing.T) {

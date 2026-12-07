@@ -6,8 +6,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"gitlab.com/uniget-org/cli/pkg/containers"
 	"gitlab.com/uniget-org/cli/pkg/tui"
 )
 
@@ -36,6 +38,44 @@ func TestNewFileDownloader(t *testing.T) {
 	d := NewFileDownloader()
 	if d == nil {
 		t.Fatal("NewFileDownloader() returned nil")
+	}
+}
+
+func TestFileBackend_GetCompression(t *testing.T) {
+	tests := []struct {
+		name        string
+		url         string
+		want        containers.Compression
+		wantErr     bool
+		wantErrPart string
+	}{
+		{name: "tar.gz", url: "file:///tmp/metadata.tar.gz", want: containers.CompressionGzip},
+		{name: "tar.zst", url: "file:///tmp/metadata.tar.zst", want: containers.CompressionZstd},
+		{name: "tar", url: "file:///tmp/metadata.tar", want: containers.CompressionNone},
+		{name: "unsupported extension", url: "file:///tmp/metadata.tgz", wantErr: true, wantErrPart: "error getting compression from filename"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := NewFileDownloader()
+
+			compression, err := d.GetCompression(&Source{URL: tt.url})
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("GetCompression(%q) expected error, got nil", tt.url)
+				}
+				if !strings.Contains(err.Error(), tt.wantErrPart) {
+					t.Errorf("GetCompression(%q) error = %q, want it to contain %q", tt.url, err.Error(), tt.wantErrPart)
+				}
+
+				return
+			}
+			if err != nil {
+				t.Fatalf("GetCompression(%q) unexpected error: %v", tt.url, err)
+			}
+			if compression != tt.want {
+				t.Errorf("GetCompression(%q) = %s, want %s", tt.url, compression, tt.want)
+			}
+		})
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 )
 
 type OciBackend struct {
+	Compression containers.Compression
 }
 
 func NewOciDownloader() *OciBackend {
@@ -42,6 +43,17 @@ func (d *OciBackend) GetFromRegistry(source *Source, p tui.ProgressReader, callb
 
 	logging.Debugf("Pulling %s", r)
 	err = containers.GetFirstLayerFromRegistryRaw(ctx, rc, r, p, func(layerInfo containers.LayerInfo, reader io.ReadCloser) error {
+		switch layerInfo.Compression {
+		case containers.CompressionZstd:
+			d.Compression = containers.CompressionZstd
+		case containers.CompressionGzip:
+			d.Compression = containers.CompressionGzip
+		case containers.CompressionNone:
+			d.Compression = containers.CompressionNone
+		default:
+			return fmt.Errorf("unsupported compression type: %s", layerInfo.Compression)
+		}
+
 		err := callback(reader)
 		if err != nil {
 			return fmt.Errorf("failed to execute callback: %w", err)
@@ -53,4 +65,8 @@ func (d *OciBackend) GetFromRegistry(source *Source, p tui.ProgressReader, callb
 	}
 
 	return nil
+}
+
+func (d *OciBackend) GetCompression(source *Source) (containers.Compression, error) {
+	return d.Compression, nil
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/safearchive/tar"
+	"github.com/klauspost/compress/zstd"
 )
 
 type testTarEntry struct {
@@ -141,6 +142,67 @@ func TestGunzipWithCallbackError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "failed to execute callback") {
 		t.Fatalf("expected callback error, got %v", err)
 	}
+}
+
+func TestUnzstd(t *testing.T) {
+	zstdData := func(t *testing.T, payload string) []byte {
+		t.Helper()
+		buf := &bytes.Buffer{}
+		zstdWriter, err := zstd.NewWriter(buf)
+		if err != nil {
+			t.Fatalf("failed to create zstd writer: %v", err)
+		}
+		if _, err := zstdWriter.Write([]byte(payload)); err != nil {
+			t.Fatalf("failed to write zstd content: %v", err)
+		}
+		if err := zstdWriter.Close(); err != nil {
+			t.Fatalf("failed to close zstd writer: %v", err)
+		}
+		return buf.Bytes()
+	}
+
+	t.Run("decompresses payload via callback", func(t *testing.T) {
+		data := zstdData(t, "zstd content")
+
+		err := Unzstd(io.NopCloser(bytes.NewReader(data)), func(reader io.Reader) error {
+			got, err := io.ReadAll(reader)
+			if err != nil {
+				t.Errorf("failed to read zstd data: %v", err)
+			}
+			if string(got) != "zstd content" {
+				t.Errorf("expected %q, got %q", "zstd content", string(got))
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+	})
+
+	t.Run("propagates callback error", func(t *testing.T) {
+		data := zstdData(t, "content")
+		callbackErr := errors.New("callback failed")
+
+		err := Unzstd(io.NopCloser(bytes.NewReader(data)), func(reader io.Reader) error {
+			return callbackErr
+		})
+		if err == nil || !strings.Contains(err.Error(), "failed to execute callback") {
+			t.Fatalf("expected callback error, got %v", err)
+		}
+	})
+
+	t.Run("invalid data fails during read", func(t *testing.T) {
+		err := Unzstd(io.NopCloser(bytes.NewReader([]byte("not zstd"))), func(reader io.Reader) error {
+			_, err := io.ReadAll(reader)
+			return err
+		})
+		if err == nil {
+			t.Fatalf("expected error for invalid zstd data, got nil")
+		}
+		if !strings.Contains(err.Error(), "failed to execute callback") {
+			t.Errorf("expected error to mention callback failure, got %v", err)
+		}
+	})
 }
 
 func TestGunzipWithInvalidData(t *testing.T) {
