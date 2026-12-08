@@ -3,7 +3,7 @@
 
 .docker:dind:
   services:
-  - docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+  - docker:29.10.1-dind@sha256:ba3c464db263a529ec4d41fe7249631ec4aeaf420d5f44ae5035f9cb6cb5b25a
 
 .regctl:
   image: regclient/regctl:v0.12.0-alpine@sha256:9e642a78893563b4c1d067b7bd2b633a49159811558028ac96218519eb211a24
