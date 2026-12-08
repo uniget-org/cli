@@ -13,7 +13,7 @@ func TestLoadMetadataFromMissingFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
 	}
-	tools, err := config.LoadMetadata(filepath.Join(t.TempDir(), "does-not-exist.json"))
+	tools, err := config.LoadMetadata("uniget", filepath.Join(t.TempDir(), "does-not-exist.json"))
 	if err == nil {
 		t.Fatalf("expected error, got nil")
 	}
@@ -34,7 +34,7 @@ func TestLoadMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected NewDefaultConfig to succeed, got %s", err)
 	}
-	tools, err := config.LoadMetadata(filename)
+	tools, err := config.LoadMetadata("uniget", filename)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}

@@ -42,7 +42,7 @@ func (c *Config) DownloadMetadata() error {
 	return nil
 }
 
-func (c *Config) LoadMetadata(filename string) (loadedTools *tool.Tools, err error) {
+func (c *Config) LoadMetadata(sourceName, filename string) (loadedTools *tool.Tools, err error) {
 	if len(os.Getenv("UNIGET_IGNORE_METADATA_SIGNATURE")) == 0 {
 		_, err = security.VerifySigstoreBundleForArtifact(
 			filename,
@@ -61,6 +61,11 @@ func (c *Config) LoadMetadata(filename string) (loadedTools *tool.Tools, err err
 	if err != nil {
 		return loadedTools, fmt.Errorf("failed to load metadata from file %s: %s", filename, err)
 	}
+	for index := range loadedTools.Tools {
+		loadedTools.Tools[index].Source = sourceName
+	}
+
+	c.MetadataSources[sourceName].Content = *loadedTools
 
 	return loadedTools, nil
 }
@@ -80,7 +85,7 @@ func (c *Config) EnsureMetadata() (tools *tool.Tools, err error) {
 		logging.Debugf("Metadata file exists")
 	}
 
-	tools, err = c.LoadMetadata(c.GetMetadataFile())
+	tools, err = c.LoadMetadata("uniget", c.GetMetadataFile())
 	if err != nil {
 		return nil, fmt.Errorf("error loading metadata: %s", err)
 	}

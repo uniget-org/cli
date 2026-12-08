@@ -53,7 +53,7 @@ func (t *Tool) ResolveTemplate(templateString string, vars map[string]string) er
 		return fmt.Errorf("error executing template: %w", err)
 	}
 
-	t.Source = buf.String()
+	t.URL = buf.String()
 
 	return nil
 }

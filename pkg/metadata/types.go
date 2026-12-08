@@ -19,6 +19,7 @@ type MetadataSource struct {
 	Directory  string
 	Files      map[string]string
 	Verifier   *MetadataVerifier
+	Content    tool.Tools
 }
 
 func NewMetadataSource(

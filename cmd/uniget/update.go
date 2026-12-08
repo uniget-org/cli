@@ -51,7 +51,7 @@ var updateCmd = &cobra.Command{
 		}
 
 		var newTools *tool.Tools
-		newTools, err = configuration.LoadMetadata(configuration.GetMetadataFile())
+		newTools, err = configuration.LoadMetadata("uniget", configuration.GetMetadataFile())
 		if err != nil {
 			return handleError(err, "Failed to load metadata")
 		}

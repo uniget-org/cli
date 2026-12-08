@@ -45,6 +45,7 @@ type Tool struct {
 	Messages            Messages `json:"messages" yaml:"messages,omitempty"`
 	Renovate            Renovate `json:"renovate" yaml:"renovate,omitempty"`
 	Sources             []Source `json:"sources" yaml:"sources"`
+	URL                 string
 	Source              string
 	Lifecycle           Lifecycle  `json:"lifecycle" yaml:"lifecycle,omitempty"`
 	Status              ToolStatus //`json:"status,omitempty" yaml:"status,omitempty"`

@@ -63,7 +63,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	logging.Info.Printfln("Resolved template: %s", testTool.Source)
+	logging.Info.Printfln("Resolved template: %s", testTool.URL)
 
 	verifier, err := metadata.NewToolVerifierSigstore(metadata.Source.Templates, vars, &metadata.Source.Verifier)
 	if err != nil {
@@ -77,13 +77,13 @@ func main() {
 	}
 	logging.Info.Printfln("Tool verified successfully")
 
-	downloader, err := tool.NewDownloaderFromScheme(testTool.Source)
+	downloader, err := tool.NewDownloaderFromScheme(testTool.URL)
 	if err != nil {
 		panic(err)
 	}
 	logging.Info.Printfln("Created downloader: %+v", downloader)
 
-	err = downloader.Get(testTool.Source, tui.NewProgressReader(nil, nil), func(reader io.ReadCloser) error {
+	err = downloader.Get(testTool.URL, tui.NewProgressReader(nil, nil), func(reader io.ReadCloser) error {
 		logging.Info.Printfln("Ready to download")
 
 		tarReader := tar.NewReader(reader)

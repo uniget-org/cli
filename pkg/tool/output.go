@@ -102,6 +102,8 @@ func (tool *Tool) Print(w io.Writer) {
 	//nolint:errcheck
 	fmt.Fprintf(w, "Name: %s\n", tool.Name)
 	//nolint:errcheck
+	fmt.Fprintf(w, "  Metadata Source: %s\n", tool.Source)
+	//nolint:errcheck
 	fmt.Fprintf(w, "  Description: %s\n", tool.Description)
 	//nolint:errcheck
 	fmt.Fprintf(w, "  Homepage: %s\n", tool.Homepage)
