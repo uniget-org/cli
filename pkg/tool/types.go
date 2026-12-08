@@ -29,29 +29,48 @@ type Lifecycle struct {
 }
 
 type Tool struct {
-	Name                string     `json:"name" yaml:"name"`
-	License             License    `json:"license" yaml:"license"`
-	Version             string     `json:"version" yaml:"version"`
-	Binary              string     `json:"binary,omitempty" yaml:"binary,omitempty"`
-	Check               string     `json:"check,omitempty" yaml:"check"`
-	Tags                []string   `json:"tags" yaml:"tags"`
-	BuildDependencies   []string   `json:"build_dependencies,omitempty" yaml:"build_dependencies,omitempty"`
-	RuntimeDependencies []string   `json:"runtime_dependencies,omitempty" yaml:"runtime_dependencies,omitempty"`
-	Platforms           []string   `json:"platforms,omitempty" yaml:"platforms,omitempty"`
-	ConflictsWith       []string   `json:"conflicts_with,omitempty" yaml:"conflicts_with,omitempty"`
-	Homepage            string     `json:"homepage,omitempty" yaml:"homepage,omitempty"`
-	Repository          string     `json:"repository" yaml:"repository"`
-	Description         string     `json:"description" yaml:"description"`
-	Messages            Messages   `json:"messages" yaml:"messages,omitempty"`
-	Renovate            Renovate   `json:"renovate" yaml:"renovate,omitempty"`
-	Sources             []Source   `json:"sources" yaml:"sources"`
+	Name                string   `json:"name" yaml:"name"`
+	License             License  `json:"license" yaml:"license"`
+	Version             string   `json:"version" yaml:"version"`
+	Binary              string   `json:"binary,omitempty" yaml:"binary,omitempty"`
+	Check               string   `json:"check,omitempty" yaml:"check"`
+	Tags                []string `json:"tags" yaml:"tags"`
+	BuildDependencies   []string `json:"build_dependencies,omitempty" yaml:"build_dependencies,omitempty"`
+	RuntimeDependencies []string `json:"runtime_dependencies,omitempty" yaml:"runtime_dependencies,omitempty"`
+	Platforms           []string `json:"platforms,omitempty" yaml:"platforms,omitempty"`
+	ConflictsWith       []string `json:"conflicts_with,omitempty" yaml:"conflicts_with,omitempty"`
+	Homepage            string   `json:"homepage,omitempty" yaml:"homepage,omitempty"`
+	Repository          string   `json:"repository" yaml:"repository"`
+	Description         string   `json:"description" yaml:"description"`
+	Messages            Messages `json:"messages" yaml:"messages,omitempty"`
+	Renovate            Renovate `json:"renovate" yaml:"renovate,omitempty"`
+	Sources             []Source `json:"sources" yaml:"sources"`
+	Source              string
 	Lifecycle           Lifecycle  `json:"lifecycle" yaml:"lifecycle,omitempty"`
 	Status              ToolStatus //`json:"status,omitempty" yaml:"status,omitempty"`
 }
 
+type ToolVerifierType string
+
+const (
+	ToolVerifierTypeSigstoreOci  ToolVerifierType = "sigstore-oci"
+	ToolVerifierTypeSigstoreBlob ToolVerifierType = "sigstore-blob"
+)
+
+type ToolVerifierStruct struct {
+	Type    string            `json:"type" yaml:"type"`
+	Options map[string]string `json:"options" yaml:"options"`
+}
+
+type ToolSource struct {
+	Templates map[string]string  `json:"templates" yaml:"templates"`
+	Verifier  ToolVerifierStruct `json:"verifier" yaml:"verifier"`
+}
+
 type Tools struct {
-	Revision string `json:"revision" yaml:"revision"`
-	Tools    []Tool `json:"tools" yaml:"tools"`
+	Revision string     `json:"revision" yaml:"revision"`
+	Source   ToolSource `json:"source" yaml:"source"`
+	Tools    []Tool     `json:"tools" yaml:"tools"`
 }
 
 type ToolStatus struct {
