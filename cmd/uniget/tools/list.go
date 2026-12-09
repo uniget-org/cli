@@ -16,16 +16,17 @@ import (
 )
 
 var (
-	toolsListOutput         string = "pretty"
-	toolsListInstalledOnly  bool   = false
-	toolsListUpgradableOnly bool   = false
+	toolsListOutput              = "pretty"
+	toolsListInstalledOnly  bool = false
+	toolsListUpgradableOnly bool = false
 )
 
 type toolsListTool struct {
-	Name             string `json:"name" yaml:"name"`
-	InstalledVersion string `json:"installed_version" yaml:"installed_version"`
-	AvailableVersion string `json:"available_version" yaml:"available_version"`
-	Description      string `json:"description" yaml:"description"`
+	Name             string
+	Source           string
+	InstalledVersion string
+	AvailableVersion string
+	Description      string
 }
 
 func initToolsListCmd() {
@@ -41,7 +42,7 @@ var toolsListCmd = &cobra.Command{
 	Short: "List tools",
 	Long:  constants.Header + "\nList tools",
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
-		_, err = configuration.EnsureMetadata()
+		err = configuration.LoadMetadataFromAllSources()
 		if err != nil {
 			return logging.HandleError(err, "Failed to load metadata")
 		}
@@ -49,8 +50,7 @@ var toolsListCmd = &cobra.Command{
 		return nil
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		allTools := configuration.GetAllTools()
-		if len(allTools) == 0 {
+		if len(configuration.Tools) == 0 {
 			return logging.HandleError(
 				errors.New("no tools loaded"),
 				"No tools loaded",
@@ -58,12 +58,12 @@ var toolsListCmd = &cobra.Command{
 		}
 
 		var listTools []toolsListTool
-		for index := range allTools {
-			if allTools[index].Lifecycle.RemovedWithReason != "" || allTools[index].Lifecycle.RenamedTo != "" {
+		for index := range configuration.Tools {
+			if configuration.Tools[index].Lifecycle.RemovedWithReason != "" || configuration.Tools[index].Lifecycle.RenamedTo != "" {
 				continue
 			}
 
-			err := allTools[index].UpdateStatus(
+			err := configuration.Tools[index].UpdateStatus(
 				configuration.Prefix,
 				configuration.Target,
 				configuration.GetCacheDirectory(),
@@ -71,21 +71,22 @@ var toolsListCmd = &cobra.Command{
 				configuration.AltArch,
 			)
 			if err != nil {
-				return logging.HandleError(err, "Failed to update status for tool %s", allTools[index].Name)
+				return logging.HandleError(err, "Failed to update status for tool %s", configuration.Tools[index].Name)
 			}
 
-			if toolsListInstalledOnly && !allTools[index].IsInstalled() {
+			if toolsListInstalledOnly && !configuration.Tools[index].IsInstalled() {
 				continue
 			}
-			if toolsListUpgradableOnly && !allTools[index].IsUpgradable() {
+			if toolsListUpgradableOnly && !configuration.Tools[index].IsUpgradable() {
 				continue
 			}
 
 			listTools = append(listTools, toolsListTool{
-				Name:             allTools[index].Name,
-				InstalledVersion: allTools[index].Status.Version,
-				AvailableVersion: allTools[index].Version,
-				Description:      allTools[index].Description,
+				Name:             configuration.Tools[index].Name,
+				Source:           configuration.Tools[index].Source,
+				InstalledVersion: configuration.Tools[index].Status.Version,
+				AvailableVersion: configuration.Tools[index].Version,
+				Description:      configuration.Tools[index].Description,
 			})
 		}
 		if len(listTools) == 0 {
@@ -104,18 +105,22 @@ var toolsListCmd = &cobra.Command{
 				},
 				{
 					Number:   2,
-					WidthMax: 30,
+					WidthMax: 16,
 				},
 				{
 					Number:   3,
-					WidthMax: 10,
+					WidthMax: 30,
 				},
 				{
 					Number:   4,
-					WidthMax: 20,
+					WidthMax: 10,
 				},
 				{
 					Number:   5,
+					WidthMax: 20,
+				},
+				{
+					Number:   6,
 					WidthMax: 35,
 				},
 			}
@@ -136,9 +141,9 @@ var toolsListCmd = &cobra.Command{
 			}
 			logging.Debugf("Terminal width: %d", terminalWidth)
 
-			remainingDescriptionColumnWidth := terminalWidth - (requiredWidth - tableColumnConfig[4].WidthMax + 1)
+			remainingDescriptionColumnWidth := terminalWidth - (requiredWidth - tableColumnConfig[5].WidthMax + 1)
 			logging.Debugf("Remaining column width description: %d", remainingDescriptionColumnWidth)
-			if remainingDescriptionColumnWidth < tableColumnConfig[4].WidthMax {
+			if remainingDescriptionColumnWidth < tableColumnConfig[5].WidthMax {
 				return logging.HandleError(
 					errors.New("terminal width is too small to display the table"),
 					"Terminal width (%d) is too small to display the table",
@@ -146,7 +151,7 @@ var toolsListCmd = &cobra.Command{
 				)
 			}
 			logging.Debugf("Setting description column width to: %d", remainingDescriptionColumnWidth)
-			tableColumnConfig[4].WidthMax = remainingDescriptionColumnWidth
+			tableColumnConfig[5].WidthMax = remainingDescriptionColumnWidth
 
 			listTable := table.NewWriter()
 			listTable.SetOutputMirror(cmd.OutOrStdout())
@@ -156,12 +161,12 @@ var toolsListCmd = &cobra.Command{
 					text.FgWhite,
 				}
 
-				if row[2] == row[3] {
+				if row[3] == row[4] {
 					defaultColor = text.Colors{
 						text.FgGreen,
 					}
 
-				} else if row[2] != "" && row[2] != row[3] {
+				} else if row[3] != "" && row[3] != row[4] {
 					defaultColor = text.Colors{
 						text.FgRed,
 					}
@@ -175,12 +180,13 @@ var toolsListCmd = &cobra.Command{
 			listTable.Style().Options.SeparateHeader = false
 			listTable.Style().Options.SeparateRows = false
 
-			listTable.AppendHeader(table.Row{"#", "Name", "Installed", "Version", "Description"})
+			listTable.AppendHeader(table.Row{"#", "Source", "Name", "Installed", "Version", "Description"})
 
 			for index, listTool := range listTools {
 				listTable.AppendRow(
 					table.Row{
 						index + 1,
+						listTool.Source,
 						listTool.Name,
 						listTool.InstalledVersion,
 						listTool.AvailableVersion,

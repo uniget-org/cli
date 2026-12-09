@@ -141,6 +141,7 @@ type Config struct {
 	HooksPostUninstallDirectory string
 	VerifyImageSignature        bool                                `env:"UNIGET_VERIFY_IMAGE_SIGNATURE"`
 	MetadataSources             map[string]*metadata.MetadataSource `yaml:"metadata"`
+	Tools                       []tool.Tool
 }
 
 func ReadConfigFromFile(config *Config) error {

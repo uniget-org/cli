@@ -86,6 +86,47 @@ func (c *Config) LoadMetadata(sourceName, filename string) (loadedTools *tool.To
 	return loadedTools, nil
 }
 
+func (c *Config) LoadMetadataFromAllSources() (err error) {
+	for sourceName, source := range c.MetadataSources {
+		logging.Debugf("Loading metadata from source: %s", sourceName)
+
+		progressReader := common.CreateProgressReader("Downloading metadata from "+sourceName, c.Debug || c.Trace)
+		err = source.Download(progressReader)
+		if err != nil {
+			return fmt.Errorf("failed to download metadata from source %s: %w", sourceName, err)
+		}
+
+		sourceTools, err := source.Load()
+		if err != nil {
+			return fmt.Errorf("failed to load metadata from source %s: %w", sourceName, err)
+		}
+		for index := range sourceTools.Tools {
+			sourceTools.Tools[index].Source = sourceName
+		}
+		c.MetadataSources[sourceName].Content = *sourceTools
+
+		if sourceName == "uniget" && len(sourceTools.Source.Templates) == 0 {
+			logging.Debugf("Metadata source has no templates. Patching for now.")
+			sourceTools.Source = tool.ToolSource{
+				Templates: map[string]string{
+					"asset": "oci://ghcr.io/uniget-org/tools/{{ .name }}:latest",
+				},
+				Verifier: tool.ToolVerifierStruct{
+					Type: "sigstore-oci",
+					Options: map[string]string{
+						"issuer":       "https://token.actions.githubusercontent.com",
+						"subjectRegex": "https://github\\.com/uniget-org/tools/\\.github/workflows/[^.]+\\.yml@.+",
+					},
+				},
+			}
+		}
+
+		c.Tools = append(c.Tools, sourceTools.Tools...)
+	}
+
+	return nil
+}
+
 func (c *Config) EnsureMetadata() (tools *tool.Tools, err error) {
 	if !myos.FileExists(c.GetMetadataFile()) ||
 		c.AutoUpdate ||

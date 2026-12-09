@@ -128,7 +128,7 @@ func buildVersion() string {
 	return version
 }
 
-func init() {
+func initCommands() {
 	rootCmd.AddGroup(&cobra.Group{
 		ID:    "tool",
 		Title: "Tool-related commands",
@@ -174,13 +174,14 @@ func init() {
 	initSourcesCmd()
 	initTagsCmd()
 	initTestCmd()
-	cmdtools.InitToolsCmd(configuration, rootCmd)
 	initDepsCmd()
 	initUninstallCmd()
 	initUpdateCmd()
 	initUpgradeCmd()
 	initVerifyCmd()
 	initVersionCmd()
+
+	cmdtools.InitToolsCmd(configuration, rootCmd)
 }
 
 func main() {
@@ -191,7 +192,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Failed to build config: %v\n", err)
 		os.Exit(1)
 	}
-
 	if configuration.Os == "android" || configuration.Os == "darwin" {
 		if len(os.Getenv("UNIGET_EXPERIMENTAL")) == 0 {
 			logging.Warning.Println("Warning: " + configuration.Os + " is only an experiment and not ready for public use.")
@@ -199,6 +199,8 @@ func main() {
 		}
 		logging.Warning.Println("Warning: " + configuration.Os + " is only an experiment. Use at your own risk.")
 	}
+
+	initCommands()
 
 	pf := rootCmd.PersistentFlags()
 	pf.StringVar(&configuration.LogLevel, "log-level", configuration.LogLevel, "Log level (trace, debug, info, warning, error)")

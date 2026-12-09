@@ -14,6 +14,20 @@ import (
 	"gitlab.com/uniget-org/cli/pkg/logging"
 )
 
+// TestMain wires the command tree for the tests. Command registration moved
+// from init() to initCommands(), which is called from main() — but tests
+// execute rootCmd directly without going through main().
+func TestMain(m *testing.M) {
+	var err error
+	configuration, err = config.NewDefaultConfig()
+	if err != nil {
+		panic(err)
+	}
+	initCommands()
+
+	os.Exit(m.Run())
+}
+
 // stripANSI removes ANSI escape sequences from output produced by pterm and
 // go-pretty so plain-text assertions work on the captured output.
 func stripANSI(s string) string {
