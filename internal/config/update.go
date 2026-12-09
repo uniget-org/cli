@@ -65,6 +65,22 @@ func (c *Config) LoadMetadata(sourceName, filename string) (loadedTools *tool.To
 		loadedTools.Tools[index].Source = sourceName
 	}
 
+	if sourceName == "uniget" && len(loadedTools.Source.Templates) == 0 {
+		logging.Debugf("Metadata source has no templates. Patching for now.")
+		loadedTools.Source = tool.ToolSource{
+			Templates: map[string]string{
+				"asset": "oci://ghcr.io/uniget-org/tools/{{ .name }}:latest",
+			},
+			Verifier: tool.ToolVerifierStruct{
+				Type: "sigstore-oci",
+				Options: map[string]string{
+					"issuer":       "https://token.actions.githubusercontent.com",
+					"subjectRegex": "https://github\\.com/uniget-org/tools/\\.github/workflows/[^.]+\\.yml@.+",
+				},
+			},
+		}
+	}
+
 	c.MetadataSources[sourceName].Content = *loadedTools
 
 	return loadedTools, nil
