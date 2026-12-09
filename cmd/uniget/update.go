@@ -30,7 +30,7 @@ var updateCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -38,12 +38,12 @@ var updateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		newRevisionAvailable, err := configuration.HasMetadataUpdate(tools.Revision)
 		if err != nil {
-			return handleError(err, "Failed to check for metadata update")
+			return logging.HandleError(err, "Failed to check for metadata update")
 		}
 		if newRevisionAvailable {
 			err = configuration.DownloadMetadata()
 			if err != nil {
-				return handleError(err, "Failed to download metadata")
+				return logging.HandleError(err, "Failed to download metadata")
 			}
 
 		} else {
@@ -53,7 +53,7 @@ var updateCmd = &cobra.Command{
 		var newTools *tool.Tools
 		newTools, err = configuration.LoadMetadata("uniget", configuration.GetMetadataFile())
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 		logging.Debugf("Loaded %d tools from metadata", len(newTools.Tools))
 

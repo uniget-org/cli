@@ -15,6 +15,7 @@ import (
 	"github.com/pterm/pterm"
 	"github.com/spf13/cobra"
 
+	cmdtools "gitlab.com/uniget-org/cli/cmd/uniget/tools"
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/logging"
 	myos "gitlab.com/uniget-org/cli/pkg/os"
@@ -127,15 +128,6 @@ func buildVersion() string {
 	return version
 }
 
-func handleError(err error, message string, a ...any) error {
-	fullMessage := fmt.Sprintf(message, a...)
-	logging.Error.Println(fullMessage)
-	if configuration.Debug {
-		logging.Debugf("Error details: %v", err)
-	}
-	return fmt.Errorf("(Increase verbosity for more details)")
-}
-
 func init() {
 	rootCmd.AddGroup(&cobra.Group{
 		ID:    "tool",
@@ -182,7 +174,7 @@ func init() {
 	initSourcesCmd()
 	initTagsCmd()
 	initTestCmd()
-	initToolsCmd()
+	cmdtools.InitToolsCmd(configuration, rootCmd)
 	initDepsCmd()
 	initUninstallCmd()
 	initUpdateCmd()

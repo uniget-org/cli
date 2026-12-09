@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 	"gitlab.com/uniget-org/cli/pkg/tool"
 	//"gitlab.com/uniget-org/cli/pkg/tool"
 )
@@ -41,7 +42,7 @@ var generateCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -52,14 +53,14 @@ var generateCmd = &cobra.Command{
 		for _, toolName := range args {
 			tool, err := tools.GetByName(toolName)
 			if err != nil {
-				return handleError(err, "Unable to find tool %s", toolName)
+				return logging.HandleError(err, "Unable to find tool %s", toolName)
 			}
 			requestedTools.Tools = append(requestedTools.Tools, *tool)
 		}
 		for _, tool := range requestedTools.Tools {
 			err := tools.ResolveDependencies(&plannedTools, tool.Name)
 			if err != nil {
-				return handleError(err, "Unable to resolve dependencies for %s", tool.Name)
+				return logging.HandleError(err, "Unable to resolve dependencies for %s", tool.Name)
 			}
 		}
 

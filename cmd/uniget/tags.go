@@ -6,6 +6,7 @@ import (
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 )
 
 func initTagsCmd() {
@@ -24,7 +25,7 @@ var tagsCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil

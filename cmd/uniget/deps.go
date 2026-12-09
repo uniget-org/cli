@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 	"gitlab.com/uniget-org/cli/pkg/tool"
 )
 
@@ -39,7 +40,7 @@ var depsTreeCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -49,7 +50,7 @@ var depsTreeCmd = &cobra.Command{
 			for _, toolName := range args {
 				tool, err := tools.GetByName(toolName)
 				if err != nil {
-					return handleError(err, "Failed to find tool %s", toolName)
+					return logging.HandleError(err, "Failed to find tool %s", toolName)
 				}
 
 				showDependencyTree(tool, "")
@@ -92,7 +93,7 @@ var depsWhoUsesCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil

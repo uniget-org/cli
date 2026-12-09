@@ -4,6 +4,7 @@ import (
 	"github.com/pterm/pterm"
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 	"gitlab.com/uniget-org/cli/pkg/parse"
 )
 
@@ -27,7 +28,7 @@ func initBumpCmd() {
 
 	err := bumpKubernetesCmd.MarkFlagRequired("file")
 	if err != nil {
-		_ = handleError(err, "Failed to mark flag file as required for subcommand bump")
+		_ = logging.HandleError(err, "Failed to mark flag file as required for subcommand bump")
 	}
 
 	bumpCmd.AddCommand(bumpDockerfileCmd)
@@ -60,7 +61,7 @@ var bumpDockerfileCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -68,7 +69,7 @@ var bumpDockerfileCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		err = parse.BumpDockerfile(bumpDockerfileName, tools, outputCallback)
 		if err != nil {
-			return handleError(err, "Failed to bump dockerfile")
+			return logging.HandleError(err, "Failed to bump dockerfile")
 		}
 
 		return nil
@@ -88,7 +89,7 @@ var bumpComposeCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -96,7 +97,7 @@ var bumpComposeCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		err = parse.BumpComposeFile(bumpComposeFileName, tools, outputCallback)
 		if err != nil {
-			return handleError(err, "Failed to bump compose file")
+			return logging.HandleError(err, "Failed to bump compose file")
 		}
 
 		return nil
@@ -115,7 +116,7 @@ var bumpKubernetesCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -123,7 +124,7 @@ var bumpKubernetesCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		err = parse.BumpKubernetesFile(bumpKubernetesFileName, tools, outputCallback)
 		if err != nil {
-			return handleError(err, "Failed to bump kubernetes file")
+			return logging.HandleError(err, "Failed to bump kubernetes file")
 		}
 
 		return nil
@@ -142,7 +143,7 @@ var bumpGitlabCiCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -150,7 +151,7 @@ var bumpGitlabCiCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		err = parse.BumpGitlabCiFile(bumpGitLabCiFileName, tools, outputCallback)
 		if err != nil {
-			return handleError(err, "Failed to bump GitLab CI file")
+			return logging.HandleError(err, "Failed to bump GitLab CI file")
 		}
 
 		return nil

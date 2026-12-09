@@ -1,10 +1,9 @@
-package main
+package tools
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"strconv"
 
@@ -12,10 +11,8 @@ import (
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/jedib0t/go-pretty/v6/text"
 	"github.com/spf13/cobra"
-	"gitlab.com/uniget-org/cli/internal/common"
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/logging"
-	"gitlab.com/uniget-org/cli/pkg/tool"
 )
 
 var (
@@ -31,25 +28,12 @@ type toolsListTool struct {
 	Description      string `json:"description" yaml:"description"`
 }
 
-func initToolsCmd() {
+func initToolsListCmd() {
 	toolsListCmd.Flags().BoolVar(&toolsListInstalledOnly, "installed", false, "List only installed tools")
 	toolsListCmd.Flags().BoolVar(&toolsListUpgradableOnly, "upgradable", false, "List only upgradable tools")
 	toolsListCmd.Flags().StringVarP(&toolsListOutput, "output", "o", toolsListOutput, "Output options: pretty, json")
 	toolsListCmd.MarkFlagsMutuallyExclusive("installed", "upgradable")
 	toolsCmd.AddCommand(toolsListCmd)
-
-	toolsCmd.AddCommand(toolsInspectCmd)
-
-	rootCmd.AddCommand(toolsCmd)
-}
-
-var toolsCmd = &cobra.Command{
-	Use:     "tools",
-	Aliases: []string{},
-	Short:   "Manage tools",
-	Long:    constants.Header + "\nManage tools",
-	GroupID: "helper",
-	Hidden:  true,
 }
 
 var toolsListCmd = &cobra.Command{
@@ -59,7 +43,7 @@ var toolsListCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		_, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -67,7 +51,7 @@ var toolsListCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		allTools := configuration.GetAllTools()
 		if len(allTools) == 0 {
-			return handleError(
+			return logging.HandleError(
 				errors.New("no tools loaded"),
 				"No tools loaded",
 			)
@@ -87,7 +71,7 @@ var toolsListCmd = &cobra.Command{
 				configuration.AltArch,
 			)
 			if err != nil {
-				return handleError(err, "Failed to update status for tool %s", allTools[index].Name)
+				return logging.HandleError(err, "Failed to update status for tool %s", allTools[index].Name)
 			}
 
 			if toolsListInstalledOnly && !allTools[index].IsInstalled() {
@@ -105,7 +89,7 @@ var toolsListCmd = &cobra.Command{
 			})
 		}
 		if len(listTools) == 0 {
-			return handleError(
+			return logging.HandleError(
 				errors.New("no tools found"),
 				"No tools found",
 			)
@@ -155,7 +139,7 @@ var toolsListCmd = &cobra.Command{
 			remainingDescriptionColumnWidth := terminalWidth - (requiredWidth - tableColumnConfig[4].WidthMax + 1)
 			logging.Debugf("Remaining column width description: %d", remainingDescriptionColumnWidth)
 			if remainingDescriptionColumnWidth < tableColumnConfig[4].WidthMax {
-				return handleError(
+				return logging.HandleError(
 					errors.New("terminal width is too small to display the table"),
 					"Terminal width (%d) is too small to display the table",
 					terminalWidth,
@@ -209,96 +193,11 @@ var toolsListCmd = &cobra.Command{
 		case "json":
 			data, err := json.Marshal(listTools)
 			if err != nil {
-				return handleError(err, "Failed to marshal to JSON")
+				return logging.HandleError(err, "Failed to marshal to JSON")
 			}
 			fmt.Println(string(data))
 		default:
-			return handleError(errors.New("invalid output format"), "Invalid output format: %s", toolsListOutput)
-		}
-
-		return nil
-	},
-}
-
-var toolsInspectCmd = &cobra.Command{
-	Use:   "inspect",
-	Short: "Inspect a tool",
-	Long:  constants.Header + "\nInspect a tool",
-	Args:  cobra.ExactArgs(1),
-	ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
-		return configuration.GetValidToolNames(), cobra.ShellCompDirectiveNoFileComp
-	},
-	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
-		_, err = configuration.EnsureMetadata()
-		if err != nil {
-			return handleError(err, "Failed to load metadata")
-		}
-
-		return nil
-	},
-	RunE: func(cmd *cobra.Command, args []string) (err error) {
-		toolName := args[0]
-		inspectTool, err := configuration.GetToolByName(toolName)
-		if err != nil {
-			return handleError(err, "tool %s not found", toolName)
-		}
-
-		logging.Info.Printfln("Inspecting %s %s", inspectTool.Name, inspectTool.Version)
-
-		if len(inspectTool.Source) == 0 {
-			return handleError(err, "tool %s has no source", toolName)
-		}
-
-		metadataSource, ok := configuration.MetadataSources[inspectTool.Source]
-		if !ok {
-			return handleError(err, "metadata source %s not found", inspectTool.Source)
-		}
-		metadata := metadataSource.Content
-		logging.Debugf("Metadata source: %+v", metadataSource)
-
-		vars := inspectTool.CreateTemplatingVariables(configuration.Arch, configuration.AltArch)
-		logging.Debugf("Templating variables: %+v", vars)
-		logging.Debugf("Asset template: %s", metadata.Source.Templates["asset"])
-		err = inspectTool.ResolveTemplate(metadata.Source.Templates["asset"], vars)
-		if err != nil {
-			return handleError(err, "failed to resolve template for tool %s (%s)", toolName, metadata.Source.Templates["asset"])
-		}
-		logging.Debugf("Resolved template: %s", inspectTool.URL)
-
-		verifier, err := metadata.NewToolVerifierSigstore(metadata.Source.Templates, vars, &metadata.Source.Verifier)
-		if err != nil {
-			return handleError(err, "failed to create verifier for tool %s", toolName)
-		}
-		logging.Debugf("Created verifier: %+v", verifier)
-
-		err = verifier.Verify()
-		if err != nil {
-			return handleError(err, "failed to verify tool %s", toolName)
-		}
-		logging.Debugf("Tool verified successfully")
-
-		downloader, err := tool.NewDownloaderFromScheme(inspectTool.URL)
-		if err != nil {
-			return handleError(err, "failed to create downloader for tool %s", toolName)
-		}
-		logging.Debugf("Created downloader: %+v", downloader)
-
-		progressReader := common.CreateProgressReader("Downloading", configuration.Debug || configuration.Trace)
-		var files []string
-		err = downloader.Get(inspectTool.URL, progressReader, func(reader io.ReadCloser) error {
-			files, err = inspectTool.Inspect(cmd.OutOrStdout(), reader, []tool.PathRewrite{})
-			if err != nil {
-				return handleError(err, "Failed to inspect tool %s", inspectTool.Name)
-			}
-			return nil
-		})
-		if err != nil {
-			return handleError(err, "failed to download tool %s", toolName)
-		}
-
-		for _, file := range files {
-			//nolint:errcheck
-			fmt.Fprintln(logging.OutputWriter, file)
+			return logging.HandleError(errors.New("invalid output format"), "Invalid output format: %s", toolsListOutput)
 		}
 
 		return nil

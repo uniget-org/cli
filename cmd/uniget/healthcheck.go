@@ -30,7 +30,7 @@ var healthcheckCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -39,7 +39,7 @@ var healthcheckCmd = &cobra.Command{
 		toolName := args[0]
 		tool, err := tools.GetByName(toolName)
 		if err != nil {
-			return handleError(err, "Unable to find tool %s", toolName)
+			return logging.HandleError(err, "Unable to find tool %s", toolName)
 		}
 
 		err = tool.UpdateStatus(
@@ -50,7 +50,7 @@ var healthcheckCmd = &cobra.Command{
 			configuration.AltArch,
 		)
 		if err != nil {
-			return handleError(err, "Failed to update status for tool %s", tool.Name)
+			return logging.HandleError(err, "Failed to update status for tool %s", tool.Name)
 		}
 
 		testFailed := false
@@ -98,7 +98,7 @@ var healthcheckCmd = &cobra.Command{
 		}
 
 		if testFailed {
-			return handleError(errors.New("healthcheck failed"), "Healthcheck failed for %s", tool.Name)
+			return logging.HandleError(errors.New("healthcheck failed"), "Healthcheck failed for %s", tool.Name)
 		}
 
 		return nil

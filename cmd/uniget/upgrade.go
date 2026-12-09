@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 )
 
 var upgradeDryRun = false
@@ -23,7 +24,7 @@ var upgradeCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -31,7 +32,7 @@ var upgradeCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		requestedTools, err := findInstalledTools(tools)
 		if err != nil {
-			return handleError(err, "Failed to find installed tools")
+			return logging.HandleError(err, "Failed to find installed tools")
 		}
 
 		return installTools(cmd.OutOrStdout(), requestedTools, false, upgradeDryRun, false, false, false)

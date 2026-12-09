@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/constants"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 )
 
 var (
@@ -47,7 +48,7 @@ var cronCreateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		err := createCron()
 		if err != nil {
-			return handleError(err, "Failed to create cron job")
+			return logging.HandleError(err, "Failed to create cron job")
 		}
 
 		return nil
@@ -65,7 +66,7 @@ var cronRemoveCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		err := removeCron()
 		if err != nil {
-			return handleError(err, "Failed to remove cron job")
+			return logging.HandleError(err, "Failed to remove cron job")
 		}
 
 		return nil

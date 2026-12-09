@@ -51,7 +51,7 @@ var sourcesDescribeCmd = &cobra.Command{
 
 		source, ok := configuration.MetadataSources[sourceName]
 		if !ok {
-			return handleError(errors.New("source not found"), "source %s not found", sourceName)
+			return logging.HandleError(errors.New("source not found"), "source %s not found", sourceName)
 		}
 		logging.Info.Printfln("Source %s:", sourceName)
 		logging.Info.Printfln("%+v", source)
@@ -73,7 +73,7 @@ var sourcesUpdateCmd = &cobra.Command{
 
 		source, ok := configuration.MetadataSources[sourceName]
 		if !ok {
-			return handleError(errors.New("source not found"), "source %s not found", sourceName)
+			return logging.HandleError(errors.New("source not found"), "source %s not found", sourceName)
 		}
 
 		logging.Info.Printfln("Updating source from %s\n", source.Source.URL)

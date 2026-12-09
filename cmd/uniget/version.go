@@ -30,7 +30,7 @@ var versionCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -38,7 +38,7 @@ var versionCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		tool, err := tools.GetByName(args[0])
 		if err != nil {
-			return handleError(err, "Unable to find tool %s", args[0])
+			return logging.HandleError(err, "Unable to find tool %s", args[0])
 		}
 
 		err = tool.UpdateStatus(
@@ -49,13 +49,13 @@ var versionCmd = &cobra.Command{
 			configuration.AltArch,
 		)
 		if err != nil {
-			return handleError(err, "Failed to update status for tool %s", tool.Name)
+			return logging.HandleError(err, "Failed to update status for tool %s", tool.Name)
 		}
 
 		markerFilePresent := myos.FileExists(configuration.GetLibDirectory() + "/manifests/" + tool.Name + ".txt")
 		if !tool.Status.MarkerFilePresent && !tool.Status.BinaryPresent && !markerFilePresent {
 			logging.Warning.Printfln("Tool %s is not installed", tool.Name)
-			return handleError(errors.New("tool not installed"), "Tool %s is not installed", tool.Name)
+			return logging.HandleError(errors.New("tool not installed"), "Tool %s is not installed", tool.Name)
 		}
 
 		if tool.Check == "" {
@@ -67,7 +67,7 @@ var versionCmd = &cobra.Command{
 		tool.ReplaceVariables(configuration.Prefix+"/"+configuration.Target, configuration.Arch, configuration.AltArch)
 		version, err := tool.RunVersionCheck()
 		if err != nil {
-			return handleError(err, "Failed to get version for tool %s", tool.Name)
+			return logging.HandleError(err, "Failed to get version for tool %s", tool.Name)
 		}
 		fmt.Println(version)
 

@@ -56,14 +56,14 @@ var searchCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
 	},
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		if searchOutputFormat != "table" && searchOutputFormat != "name" && searchOutputFormat != "json" {
-			return handleError(errors.New("unsupported output format"), "Output format %s not supported", searchOutputFormat)
+			return logging.HandleError(errors.New("unsupported output format"), "Output format %s not supported", searchOutputFormat)
 		}
 
 		if (searchOnlyInName && searchOnlyInTags) ||
@@ -72,7 +72,7 @@ var searchCmd = &cobra.Command{
 			(searchOnlyInDescription && searchOnlyInTags) ||
 			(searchOnlyInDescription && searchOnlyInDeps) ||
 			(searchOnlyInTags && searchOnlyInDeps) {
-			return handleError(errors.New("mutually exclusive flags"), "Can only process one of only-names, only-description, only-tags and only-deps at the same time")
+			return logging.HandleError(errors.New("mutually exclusive flags"), "Can only process one of only-names, only-description, only-tags and only-deps at the same time")
 		}
 
 		results := tools
@@ -100,7 +100,7 @@ var searchCmd = &cobra.Command{
 		case "json":
 			data, err := json.Marshal(results)
 			if err != nil {
-				return handleError(err, "Failed to marshal to JSON")
+				return logging.HandleError(err, "Failed to marshal to JSON")
 			}
 			fmt.Println(string(data))
 		}

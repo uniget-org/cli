@@ -92,7 +92,7 @@ var selfUpgradeCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -100,7 +100,7 @@ var selfUpgradeCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		unigetTool, err := tools.GetByName("uniget")
 		if err != nil {
-			return handleError(err, "Failed to get tool uniget")
+			return logging.HandleError(err, "Failed to get tool uniget")
 		}
 
 		requestedVersion := selfUpgradeVersion
@@ -117,7 +117,7 @@ var selfUpgradeCmd = &cobra.Command{
 
 		selfExe := filepath.Base(os.Args[0])
 		if selfExe == "." {
-			return handleError(err, "Failed to get base name for %s", os.Args[0])
+			return logging.HandleError(err, "Failed to get base name for %s", os.Args[0])
 		}
 		if selfExe != "uniget" {
 			logging.Warning.Printf("Binary must be called uniget but is %s\n", selfExe)
@@ -129,7 +129,7 @@ var selfUpgradeCmd = &cobra.Command{
 			path, err := exec.LookPath(selfExe)
 			if err != nil {
 				logging.Error.Printfln("Failed to find %s in PATH", selfExe)
-				return handleError(err, "Failed to find %s in PATH", selfExe)
+				return logging.HandleError(err, "Failed to find %s in PATH", selfExe)
 			}
 			logging.Debugf("%s is available at %s\n", selfUpgradePath, path)
 			selfUpgradePath = filepath.Dir(path)
@@ -141,7 +141,7 @@ var selfUpgradeCmd = &cobra.Command{
 		logging.Tracef("Changing directory to %s", selfUpgradePath)
 		err = os.Chdir(selfUpgradePath)
 		if err != nil {
-			return handleError(err, "Failed to change directory to %s", selfUpgradePath)
+			return logging.HandleError(err, "Failed to change directory to %s", selfUpgradePath)
 		}
 
 		_, err = os.Stat(selfExe)
@@ -149,7 +149,7 @@ var selfUpgradeCmd = &cobra.Command{
 			logging.Tracef("Removing %s", selfUpgradePath)
 			err = os.Remove(selfExe)
 			if err != nil {
-				return handleError(err, "Failed to remove %s", selfExe)
+				return logging.HandleError(err, "Failed to remove %s", selfExe)
 			}
 		}
 
@@ -157,15 +157,15 @@ var selfUpgradeCmd = &cobra.Command{
 		case "uniget":
 			err = selfUpdateFromUniget(unigetTool)
 			if err != nil {
-				return handleError(err, "Failed to upgrade from uniget")
+				return logging.HandleError(err, "Failed to upgrade from uniget")
 			}
 		case "release":
 			err = selfUpdateFromRelease(unigetTool)
 			if err != nil {
-				return handleError(err, "Failed to upgrade from release")
+				return logging.HandleError(err, "Failed to upgrade from release")
 			}
 		default:
-			return handleError(err, "Invalid source %s; must be either uniget or release", selfUpgradeSource)
+			return logging.HandleError(err, "Invalid source %s; must be either uniget or release", selfUpgradeSource)
 		}
 
 		return nil

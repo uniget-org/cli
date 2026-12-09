@@ -42,7 +42,7 @@ var inspectCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -52,7 +52,7 @@ var inspectCmd = &cobra.Command{
 		if inspectToolVersion == "latest" {
 			inspectTool, err = tools.GetByName(args[0])
 			if err != nil {
-				return handleError(err, "Tool %s not found", args[0])
+				return logging.HandleError(err, "Tool %s not found", args[0])
 			}
 			inspectTool.ReplaceVariables(
 				configuration.Prefix+configuration.Target,
@@ -71,12 +71,12 @@ var inspectCmd = &cobra.Command{
 		registries, repositories := inspectTool.GetSourcesWithFallback(constants.Registry, constants.ImageRepository)
 		toolRef, err := containers.FindToolRef(registries, repositories, inspectTool.Name, inspectToolVersion)
 		if err != nil {
-			return handleError(err, "Failed to find tool %s v%s among sources in metadata", inspectTool.Name, inspectTool.Version)
+			return logging.HandleError(err, "Failed to find tool %s v%s among sources in metadata", inspectTool.Name, inspectTool.Version)
 		}
 		if configuration.VerifyImageSignature {
 			err = containers.VerifyContainerImageSignature(toolRef, constants.SigstoreIssuer, "", "", constants.SigstoreSubjectRegexp)
 			if err != nil {
-				return handleError(err, "Failed to verify tool signature for %s", inspectTool.Name)
+				return logging.HandleError(err, "Failed to verify tool signature for %s", inspectTool.Name)
 			}
 		}
 		effectivePathRewriteRules := configuration.PathRewriteRules
@@ -89,12 +89,12 @@ var inspectCmd = &cobra.Command{
 		err = fetchLayer(toolRef, progressReader, func(reader io.ReadCloser) error {
 			files, err = inspectTool.Inspect(cmd.OutOrStdout(), reader, effectivePathRewriteRules)
 			if err != nil {
-				return handleError(err, "Failed to inspect tool %s", inspectTool.Name)
+				return logging.HandleError(err, "Failed to inspect tool %s", inspectTool.Name)
 			}
 			return nil
 		})
 		if err != nil {
-			return handleError(err, "Failed to fetch image layer for tool %s", inspectTool.Name)
+			return logging.HandleError(err, "Failed to fetch image layer for tool %s", inspectTool.Name)
 		}
 
 		for _, file := range files {

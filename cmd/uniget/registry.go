@@ -16,6 +16,7 @@ import (
 	"gitlab.com/uniget-org/cli/internal/common"
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/containers"
+	"gitlab.com/uniget-org/cli/pkg/logging"
 )
 
 var (
@@ -108,7 +109,7 @@ var regRefCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -132,7 +133,7 @@ var regIndexCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -145,7 +146,7 @@ var regIndexCmd = &cobra.Command{
 		image := buildReference(args[0])
 		r, err := ref.New(image)
 		if err != nil {
-			return handleError(err, "Failed to parse image name <%s>", image)
+			return logging.HandleError(err, "Failed to parse image name <%s>", image)
 		}
 
 		rc := containers.GetRegclient()
@@ -154,12 +155,12 @@ var regIndexCmd = &cobra.Command{
 
 		m, err := rc.ManifestGet(ctx, r)
 		if err != nil {
-			return handleError(err, "Failed to get manifest")
+			return logging.HandleError(err, "Failed to get manifest")
 		}
 
 		err = template.Writer(cmd.OutOrStdout(), format, m)
 		if err != nil {
-			return handleError(err, "Failed to write template")
+			return logging.HandleError(err, "Failed to write template")
 		}
 
 		return nil
@@ -178,7 +179,7 @@ var regManifestCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -191,7 +192,7 @@ var regManifestCmd = &cobra.Command{
 		image := buildReference(args[0])
 		r, err := ref.New(image)
 		if err != nil {
-			return handleError(err, "Failed to parse image name <%s>", image)
+			return logging.HandleError(err, "Failed to parse image name <%s>", image)
 		}
 
 		rc := containers.GetRegclient()
@@ -204,16 +205,16 @@ var regManifestCmd = &cobra.Command{
 
 		p, err := platform.Parse(regManifestPlatform)
 		if err != nil {
-			return handleError(err, "Failed to parse platform <%s>", regManifestPlatform)
+			return logging.HandleError(err, "Failed to parse platform <%s>", regManifestPlatform)
 		}
 		m, err := containers.GetPlatformManifest(ctx, rc, r, p)
 		if err != nil {
-			return handleError(err, "Failed to get platform manifest")
+			return logging.HandleError(err, "Failed to get platform manifest")
 		}
 
 		err = template.Writer(cmd.OutOrStdout(), format, m)
 		if err != nil {
-			return handleError(err, "Failed to write template")
+			return logging.HandleError(err, "Failed to write template")
 		}
 
 		return nil
@@ -232,7 +233,7 @@ var regSizeCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -243,24 +244,24 @@ var regSizeCmd = &cobra.Command{
 		toolName := args[0]
 		sizeTool, err := tools.GetByName(toolName)
 		if err != nil {
-			return handleError(err, "Failed to get tool by name <%s>", toolName)
+			return logging.HandleError(err, "Failed to get tool by name <%s>", toolName)
 		}
 		registries, repositories := sizeTool.GetSourcesWithFallback(constants.Registry, constants.ImageRepository)
 		toolRef, err := containers.FindToolRef(registries, repositories, sizeTool.Name, sizeTool.Version)
 		if err != nil {
-			return handleError(err, "Failed to find tool reference for <%s>", toolName)
+			return logging.HandleError(err, "Failed to find tool reference for <%s>", toolName)
 		}
 		if configuration.VerifyImageSignature {
 			err = containers.VerifyContainerImageSignature(toolRef, constants.SigstoreIssuer, "", "", constants.SigstoreSubjectRegexp)
 			if err != nil {
-				return handleError(err, "Failed to verify tool signature for %s", toolName)
+				return logging.HandleError(err, "Failed to verify tool signature for %s", toolName)
 			}
 		}
 
 		image := buildReference(toolName)
 		r, err := ref.New(image)
 		if err != nil {
-			return handleError(err, "Failed to parse image name <%s>", image)
+			return logging.HandleError(err, "Failed to parse image name <%s>", image)
 		}
 
 		rc := containers.GetRegclient()
@@ -273,20 +274,20 @@ var regSizeCmd = &cobra.Command{
 
 		p, err := platform.Parse(regManifestPlatform)
 		if err != nil {
-			return handleError(err, "Failed to parse platform <%s>", regManifestPlatform)
+			return logging.HandleError(err, "Failed to parse platform <%s>", regManifestPlatform)
 		}
 		m, err := containers.GetPlatformManifest(ctx, rc, r, p)
 		if err != nil {
-			return handleError(err, "Failed to get platform manifest")
+			return logging.HandleError(err, "Failed to get platform manifest")
 		}
 
 		mi, ok := m.(manifest.Imager)
 		if !ok {
-			return handleError(err, "Failed to assert manifest as imager")
+			return logging.HandleError(err, "Failed to assert manifest as imager")
 		}
 		size, err := mi.GetSize()
 		if err != nil {
-			return handleError(err, "Failed to get size")
+			return logging.HandleError(err, "Failed to get size")
 		}
 
 		units := []string{"B", "KB", "MB", "GB", "TB"}
@@ -318,7 +319,7 @@ var regTagsCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -329,7 +330,7 @@ var regTagsCmd = &cobra.Command{
 		image := buildReference(args[0])
 		r, err := ref.New(image)
 		if err != nil {
-			return handleError(err, "Failed to parse image name <%s>", image)
+			return logging.HandleError(err, "Failed to parse image name <%s>", image)
 		}
 
 		rc := containers.GetRegclient()
@@ -338,7 +339,7 @@ var regTagsCmd = &cobra.Command{
 
 		tags, err := rc.TagList(ctx, r)
 		if err != nil {
-			return handleError(err, "Failed to list tags")
+			return logging.HandleError(err, "Failed to list tags")
 		}
 
 		sortedTags := tags.Tags
@@ -363,7 +364,7 @@ var regSaveCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -373,28 +374,28 @@ var regSaveCmd = &cobra.Command{
 
 		toolName := args[0]
 		if !filepath.IsLocal(toolName) {
-			return handleError(err, "Tool name %s is not a safe file name", toolName)
+			return logging.HandleError(err, "Tool name %s is not a safe file name", toolName)
 		}
 		saveTool, err := tools.GetByName(toolName)
 		if err != nil {
-			return handleError(err, "Failed to get tool %s", toolName)
+			return logging.HandleError(err, "Failed to get tool %s", toolName)
 		}
 		registries, repositories := saveTool.GetSourcesWithFallback(constants.Registry, constants.ImageRepository)
 		toolRef, err := containers.FindToolRef(registries, repositories, saveTool.Name, saveTool.Version)
 		if err != nil {
-			return handleError(err, "Failed to find tool reference for <%s>", toolName)
+			return logging.HandleError(err, "Failed to find tool reference for <%s>", toolName)
 		}
 		if configuration.VerifyImageSignature {
 			err = containers.VerifyContainerImageSignature(toolRef, constants.SigstoreIssuer, "", "", constants.SigstoreSubjectRegexp)
 			if err != nil {
-				return handleError(err, "Failed to verify tool signature for %s", toolName)
+				return logging.HandleError(err, "Failed to verify tool signature for %s", toolName)
 			}
 		}
 
 		image := buildReference(toolName)
 		r, err := ref.New(image)
 		if err != nil {
-			return handleError(err, "Failed to parse image name <%s>", image)
+			return logging.HandleError(err, "Failed to parse image name <%s>", image)
 		}
 
 		rc := containers.GetRegclient()

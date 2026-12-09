@@ -115,3 +115,12 @@ func Customf(prefixFgColor pterm.Color, prefixBgColor pterm.Color, messageFgColo
 	prefixStyle.Print(strings.Repeat(" ", prefixPaddingLeft) + prefix + strings.Repeat(" ", prefixPaddingRight))
 	suffixStyle.Printfln(" "+message, args...)
 }
+
+func HandleError(err error, message string, a ...any) error {
+	fullMessage := fmt.Sprintf(message, a...)
+	Error.Println(fullMessage)
+	if Level == pterm.LogLevelDebug {
+		Debugf("Error details: %v", err)
+	}
+	return fmt.Errorf("(Increase verbosity for more details, e.g. --debug)")
+}

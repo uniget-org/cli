@@ -46,7 +46,7 @@ var describeCmd = &cobra.Command{
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
 		tools, err = configuration.EnsureMetadata()
 		if err != nil {
-			return handleError(err, "Failed to load metadata")
+			return logging.HandleError(err, "Failed to load metadata")
 		}
 
 		return nil
@@ -55,7 +55,7 @@ var describeCmd = &cobra.Command{
 		toolName := args[0]
 		tool, err := tools.GetByName(toolName)
 		if err != nil {
-			return handleError(err, "Failed to find tool %s", toolName)
+			return logging.HandleError(err, "Failed to find tool %s", toolName)
 		}
 
 		err = tool.UpdateStatus(
@@ -65,7 +65,7 @@ var describeCmd = &cobra.Command{
 			configuration.AltArch,
 		)
 		if err != nil {
-			return handleError(err, "Failed to update status for tool %s", tool.Name)
+			return logging.HandleError(err, "Failed to update status for tool %s", tool.Name)
 		}
 
 		switch describeOutput {
@@ -74,7 +74,7 @@ var describeCmd = &cobra.Command{
 		case "json":
 			data, err := json.Marshal(tool)
 			if err != nil {
-				return handleError(err, "Failed to marshal to JSON")
+				return logging.HandleError(err, "Failed to marshal to JSON")
 			}
 			fmt.Println(string(data))
 		case "yaml":
@@ -88,27 +88,27 @@ var describeCmd = &cobra.Command{
 			}()
 			err := yamlEncoder.Encode(tool)
 			if err != nil {
-				return handleError(err, "Failed to encode YAML")
+				return logging.HandleError(err, "Failed to encode YAML")
 			}
 		default:
-			return handleError(errors.New("unsupported output format"), "Invalid output format: %s", describeOutput)
+			return logging.HandleError(errors.New("unsupported output format"), "Invalid output format: %s", describeOutput)
 		}
 
 		if describeVersions {
 			registries, repositories := tool.GetSourcesWithFallback(constants.Registry, constants.ImageRepository)
 			toolRef, err := containers.FindToolRef(registries, repositories, tool.Name, tool.Version)
 			if err != nil {
-				return handleError(err, "Unable to find tool ref for %s", tool.Name)
+				return logging.HandleError(err, "Unable to find tool ref for %s", tool.Name)
 			}
 			if configuration.VerifyImageSignature {
 				err = containers.VerifyContainerImageSignature(toolRef, constants.SigstoreIssuer, "", "", constants.SigstoreSubjectRegexp)
 				if err != nil {
-					return handleError(err, "Error verifying tool signature for %s", tool.Name)
+					return logging.HandleError(err, "Error verifying tool signature for %s", tool.Name)
 				}
 			}
 			tags, err := containers.GetImageTags(toolRef)
 			if err != nil {
-				return handleError(err, "Failed to get image tags for ref: %s", toolRef)
+				return logging.HandleError(err, "Failed to get image tags for ref: %s", toolRef)
 			}
 
 			sort.Sort(sort.Reverse(semver.ByVersion(tags)))
@@ -126,31 +126,31 @@ var describeCmd = &cobra.Command{
 			case "github-releases":
 				releaseTags, err = fetchGitHubReleases(tool.Renovate.Package)
 				if err != nil {
-					return handleError(err, "Failed to fetch GitHub releases")
+					return logging.HandleError(err, "Failed to fetch GitHub releases")
 				}
 
 			case "gitlab-releases":
 				releaseTags, err = fetchGitLabReleases(tool.Renovate.Package)
 				if err != nil {
-					return handleError(err, "Failed to fetch GitLab releases")
+					return logging.HandleError(err, "Failed to fetch GitLab releases")
 				}
 
 			case "gitea-releases":
 				releaseTags, err = fetchGiteaReleases(tool.Renovate.Package)
 				if err != nil {
-					return handleError(err, "Failed to fetch Gitea releases")
+					return logging.HandleError(err, "Failed to fetch Gitea releases")
 				}
 
 			case "npm":
 				releaseTags, err = fetchNpmReleases(tool.Renovate.Package)
 				if err != nil {
-					return handleError(err, "Failed to fetch Npm releases")
+					return logging.HandleError(err, "Failed to fetch Npm releases")
 				}
 
 			case "pypi":
 				releaseTags, err = fetchPypiReleases(tool.Renovate.Package)
 				if err != nil {
-					return handleError(err, "Failed to fetch Pypi releases")
+					return logging.HandleError(err, "Failed to fetch Pypi releases")
 				}
 
 			default:
@@ -160,13 +160,13 @@ var describeCmd = &cobra.Command{
 			if len(releaseTags) > 0 {
 				_, err := fmt.Fprintln(cmd.OutOrStdout(), "  Upstream versions (most recent):")
 				if err != nil {
-					return handleError(err, "Failed to write to standard output")
+					return logging.HandleError(err, "Failed to write to standard output")
 				}
 				sort.Sort(sort.Reverse(semver.ByVersion(releaseTags)))
 				for _, releaseTag := range releaseTags {
 					version, err := extractVersionfromTag(releaseTag, tool.Renovate.ExtractVersion)
 					if err != nil {
-						return handleError(err, "Failed to extract version from git tag: %s", releaseTag)
+						return logging.HandleError(err, "Failed to extract version from git tag: %s", releaseTag)
 					}
 					//nolint:errcheck
 					fmt.Fprintf(cmd.OutOrStdout(), "    %s\n", version)
