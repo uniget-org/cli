@@ -1,14 +1,14 @@
 #syntax=docker/dockerfile:1.29.0
 #check=skip=SecretsUsedInArgOrEnv
 
-FROM ghcr.io/uniget-org/tools/goreleaser:2.20.4@sha256:91ea5803927edaabeab8d01d7562cb4fc60fd60fb77bba26e744e8d72ab1e037 AS uniget-goreleaser
+FROM ghcr.io/uniget-org/tools/goreleaser:2.20.5@sha256:917a1f41acbf43224e3b607b8a5204b1d1f707e44213e5958d69f92dbbefbacb AS uniget-goreleaser
 FROM ghcr.io/uniget-org/tools/cosign:3.1.6@sha256:c84dd4ac6e6abe7ed75ff030d927d772ac4759e2e51822452b4c0413cca3c96a AS uniget-cosign
 FROM ghcr.io/uniget-org/tools/syft:1.57.2@sha256:07ab16a6c7c32d1332dbd4717e65ffebffe9ad766e4e4378748cf1f74e0f4e5e AS uniget-syft
 FROM ghcr.io/uniget-org/tools/gh:2.106.1@sha256:23c0994a167bd3435cfbea4b68db9f7c00bd40d472156f59ad320e282f1b4cd6 AS uniget-gh
-FROM ghcr.io/uniget-org/tools/glab:1.135.0@sha256:e99e04b679f78d41812d1ee0bf68d9ea583b9db846e7daa975128d78e51bfe62 AS uniget-glab
+FROM ghcr.io/uniget-org/tools/glab:1.138.0@sha256:d8c362ca4c80e2fd21dcb3068580c4144361184d51bd940a9cfd1de4bdeffdf5 AS uniget-glab
 FROM ghcr.io/uniget-org/tools/jq:1.8.2@sha256:346380fefb2967af66774cb15a1df991b7df546ee4d58fd0d73c3d8e985c6b5f AS uniget-jq
 FROM ghcr.io/uniget-org/tools/gosec:2.30.0@sha256:01e3d6135280936caa2a8231971d35b9fa1b7b6da63cd09ad00e15af629af682 AS uniget-gosec
-FROM ghcr.io/uniget-org/tools/golangci-lint:2.15.0@sha256:f18da029d37e65a96d3276f3f837c306b6790466b85366bb9ebfe1765f9431a5 AS lint-base
+FROM ghcr.io/uniget-org/tools/golangci-lint:2.16.0@sha256:21aea758df355568f39c46fd7b4ded0705e328b8df66977f44396ee65a8b213b AS lint-base
 FROM golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS latest-golang
 FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS latest-alpine
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS latest-ubuntu2604
