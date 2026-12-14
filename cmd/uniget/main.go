@@ -15,7 +15,10 @@ import (
 	"github.com/pterm/pterm"
 	"github.com/spf13/cobra"
 
-	cmdtools "gitlab.com/uniget-org/cli/cmd/uniget/tools"
+	cmdbump "gitlab.com/uniget-org/cli/cmd/uniget/bump"
+	cmdreg "gitlab.com/uniget-org/cli/cmd/uniget/registry"
+	cmdsource "gitlab.com/uniget-org/cli/cmd/uniget/source"
+	cmdtool "gitlab.com/uniget-org/cli/cmd/uniget/tool"
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/logging"
 	myos "gitlab.com/uniget-org/cli/pkg/os"
@@ -150,7 +153,6 @@ func initCommands() {
 		Title: "Helper commands",
 	})
 
-	initBumpCmd()
 	initConfigCmd()
 	initCronCmd()
 	initDebugCmd()
@@ -166,12 +168,10 @@ func initCommands() {
 	initManpagesCmd()
 	initMetadataCmd()
 	initMessageCmd()
-	initRegCmd()
 	initReleaseNotesCmd()
 	initSearchCmd()
 	initSelfUpgradeCmd()
 	initShimCmd()
-	initSourcesCmd()
 	initTagsCmd()
 	initTestCmd()
 	initDepsCmd()
@@ -181,7 +181,10 @@ func initCommands() {
 	initVerifyCmd()
 	initVersionCmd()
 
-	cmdtools.InitToolsCmd(configuration, rootCmd)
+	cmdtool.InitToolCmd(configuration, rootCmd)
+	cmdsource.InitSourcesCmd(configuration, rootCmd)
+	cmdreg.InitRegCmd(configuration, rootCmd)
+	cmdbump.InitBumpCmd(configuration, rootCmd)
 }
 
 func main() {

@@ -1,4 +1,4 @@
-package tools
+package tool
 
 import (
 	"fmt"
@@ -11,11 +11,11 @@ import (
 	"gitlab.com/uniget-org/cli/pkg/tool"
 )
 
-func initToolsInspectCmd() {
-	toolsCmd.AddCommand(toolsInspectCmd)
+func initToolInspectCmd() {
+	toolCmd.AddCommand(toolInspectCmd)
 }
 
-var toolsInspectCmd = &cobra.Command{
+var toolInspectCmd = &cobra.Command{
 	Use:   "inspect",
 	Short: "Inspect a tool",
 	Long:  constants.Header + "\nInspect a tool",

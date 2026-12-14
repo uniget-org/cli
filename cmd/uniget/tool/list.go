@@ -1,4 +1,4 @@
-package tools
+package tool
 
 import (
 	"encoding/json"
@@ -16,9 +16,9 @@ import (
 )
 
 var (
-	toolsListOutput              = "pretty"
-	toolsListInstalledOnly  bool = false
-	toolsListUpgradableOnly bool = false
+	toolListOutput              = "pretty"
+	toolListInstalledOnly  bool = false
+	toolListUpgradableOnly bool = false
 )
 
 type toolsListTool struct {
@@ -29,12 +29,12 @@ type toolsListTool struct {
 	Description      string
 }
 
-func initToolsListCmd() {
-	toolsListCmd.Flags().BoolVar(&toolsListInstalledOnly, "installed", false, "List only installed tools")
-	toolsListCmd.Flags().BoolVar(&toolsListUpgradableOnly, "upgradable", false, "List only upgradable tools")
-	toolsListCmd.Flags().StringVarP(&toolsListOutput, "output", "o", toolsListOutput, "Output options: pretty, json")
+func initToolListCmd() {
+	toolsListCmd.Flags().BoolVar(&toolListInstalledOnly, "installed", false, "List only installed tools")
+	toolsListCmd.Flags().BoolVar(&toolListUpgradableOnly, "upgradable", false, "List only upgradable tools")
+	toolsListCmd.Flags().StringVarP(&toolListOutput, "output", "o", toolListOutput, "Output options: pretty, json")
 	toolsListCmd.MarkFlagsMutuallyExclusive("installed", "upgradable")
-	toolsCmd.AddCommand(toolsListCmd)
+	toolCmd.AddCommand(toolsListCmd)
 }
 
 var toolsListCmd = &cobra.Command{
@@ -74,10 +74,10 @@ var toolsListCmd = &cobra.Command{
 				return logging.HandleError(err, "Failed to update status for tool %s", configuration.Tools[index].Name)
 			}
 
-			if toolsListInstalledOnly && !configuration.Tools[index].IsInstalled() {
+			if toolListInstalledOnly && !configuration.Tools[index].IsInstalled() {
 				continue
 			}
-			if toolsListUpgradableOnly && !configuration.Tools[index].IsUpgradable() {
+			if toolListUpgradableOnly && !configuration.Tools[index].IsUpgradable() {
 				continue
 			}
 
@@ -96,7 +96,7 @@ var toolsListCmd = &cobra.Command{
 			)
 		}
 
-		switch toolsListOutput {
+		switch toolListOutput {
 		case "pretty":
 			tableColumnConfig := []table.ColumnConfig{
 				{
@@ -203,7 +203,7 @@ var toolsListCmd = &cobra.Command{
 			}
 			fmt.Println(string(data))
 		default:
-			return logging.HandleError(errors.New("invalid output format"), "Invalid output format: %s", toolsListOutput)
+			return logging.HandleError(errors.New("invalid output format"), "Invalid output format: %s", toolListOutput)
 		}
 
 		return nil

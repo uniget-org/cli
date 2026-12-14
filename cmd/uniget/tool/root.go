@@ -1,4 +1,4 @@
-package tools
+package tool
 
 import (
 	"github.com/spf13/cobra"
@@ -10,17 +10,18 @@ var (
 	configuration *config.Config
 )
 
-func InitToolsCmd(conf *config.Config, rootCmd *cobra.Command) {
+func InitToolCmd(conf *config.Config, rootCmd *cobra.Command) {
 	configuration = conf
 
-	initToolsListCmd()
-	initToolsInspectCmd()
+	initToolListCmd()
+	initToolInspectCmd()
+	initToolInstallCmd()
 
-	rootCmd.AddCommand(toolsCmd)
+	rootCmd.AddCommand(toolCmd)
 }
 
-var toolsCmd = &cobra.Command{
-	Use:     "tools",
+var toolCmd = &cobra.Command{
+	Use:     "tool",
 	Aliases: []string{},
 	Short:   "Manage tools",
 	Long:    constants.Header + "\nManage tools",
