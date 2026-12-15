@@ -16,6 +16,8 @@ import (
 	"github.com/spf13/cobra"
 
 	cmdbump "gitlab.com/uniget-org/cli/cmd/uniget/bump"
+	cmdconfig "gitlab.com/uniget-org/cli/cmd/uniget/config"
+	cmddeps "gitlab.com/uniget-org/cli/cmd/uniget/dependencies"
 	cmdreg "gitlab.com/uniget-org/cli/cmd/uniget/registry"
 	cmdsource "gitlab.com/uniget-org/cli/cmd/uniget/source"
 	cmdtool "gitlab.com/uniget-org/cli/cmd/uniget/tool"
@@ -153,7 +155,6 @@ func initCommands() {
 		Title: "Helper commands",
 	})
 
-	initConfigCmd()
 	initCronCmd()
 	initDebugCmd()
 	initDescribeCmd()
@@ -174,17 +175,18 @@ func initCommands() {
 	initShimCmd()
 	initTagsCmd()
 	initTestCmd()
-	initDepsCmd()
 	initUninstallCmd()
 	initUpdateCmd()
 	initUpgradeCmd()
 	initVerifyCmd()
 	initVersionCmd()
 
-	cmdtool.InitToolCmd(configuration, rootCmd)
-	cmdsource.InitSourcesCmd(configuration, rootCmd)
-	cmdreg.InitRegCmd(configuration, rootCmd)
 	cmdbump.InitBumpCmd(configuration, rootCmd)
+	cmdconfig.InitConfigCmd(configuration, rootCmd)
+	cmddeps.InitDepsCmd(configuration, rootCmd)
+	cmdreg.InitRegCmd(configuration, rootCmd)
+	cmdsource.InitSourcesCmd(configuration, rootCmd)
+	cmdtool.InitToolCmd(configuration, rootCmd)
 }
 
 func main() {

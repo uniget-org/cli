@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"fmt"
@@ -9,7 +9,13 @@ import (
 	"gitlab.com/uniget-org/cli/internal/constants"
 )
 
-func initConfigCmd() {
+var (
+	configuration *config.Config
+)
+
+func InitConfigCmd(config *config.Config, rootCmd *cobra.Command) {
+	configuration = config
+
 	configCmd.AddCommand(viewConfigCmd)
 	rootCmd.AddCommand(configCmd)
 }
@@ -28,7 +34,6 @@ var viewConfigCmd = &cobra.Command{
 	Aliases: []string{},
 	Short:   "View config",
 	Long:    constants.Header + "\nView config",
-	Hidden:  true,
 	Args:    cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		yamlConfig, err := config.NewDefaultConfig()
