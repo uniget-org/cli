@@ -37,7 +37,9 @@ var toolInstallCmd = &cobra.Command{
 			requestedTools = append(requestedTools, requestedTool)
 		}
 
-		//
+		for _, requestedTool := range requestedTools {
+			logging.Info.Printfln("Installing tool %s...", requestedTool.Name)
+		}
 
 		return nil
 	},

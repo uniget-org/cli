@@ -16,9 +16,9 @@ import (
 )
 
 var (
-	toolListOutput              = "pretty"
-	toolListInstalledOnly  bool = false
-	toolListUpgradableOnly bool = false
+	toolListOutput         = "pretty"
+	toolListInstalledOnly  = false
+	toolListUpgradableOnly = false
 )
 
 type toolsListTool struct {
