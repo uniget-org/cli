@@ -5,6 +5,7 @@ import (
 	"github.com/pterm/pterm"
 	"github.com/spf13/cobra"
 
+	"gitlab.com/uniget-org/cli/internal/common"
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/logging"
 	"gitlab.com/uniget-org/cli/pkg/tool"
@@ -68,9 +69,9 @@ var updateCmd = &cobra.Command{
 		for _, newTool := range newTools.Tools {
 			logging.Debugf("Checking tool %s for updates", newTool.Name)
 
-			currentVersion, _ := goversion.NewVersion(buildVersion())
+			currentVersion, _ := goversion.NewVersion(common.GetBuildVersion())
 			newVersion, _ := goversion.NewVersion(newTool.Version)
-			if buildVersion() != "main" && newTool.Name == "uniget" && currentVersion.LessThan(newVersion) {
+			if common.GetBuildVersion() != "main" && newTool.Name == "uniget" && currentVersion.LessThan(newVersion) {
 				newUnigetVersion = newTool.Version
 			}
 

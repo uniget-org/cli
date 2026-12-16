@@ -139,13 +139,22 @@ func resetCommandFlags() {
 		resetFlag(searchCmd, name, "false")
 	}
 
-	resetFlag(listCmd, "output", "pretty")
-	resetFlag(listCmd, "installed", "false")
-	resetFlag(listCmd, "upgradable", "false")
-
-	resetFlag(describeCmd, "output", "pretty")
-	resetFlag(describeCmd, "versions", "false")
-	resetFlag(describeCmd, "upstream-versions", "false")
+	for _, command := range rootCmd.Commands() {
+		if command.Use == "tool" {
+			for _, subCommand := range command.Commands() {
+				if subCommand.Use == "list" {
+					resetFlag(subCommand, "output", "pretty")
+					resetFlag(subCommand, "installed", "false")
+					resetFlag(subCommand, "upgradable", "false")
+				}
+				if subCommand.Use == "describe" {
+					resetFlag(subCommand, "output", "pretty")
+					resetFlag(subCommand, "versions", "false")
+					resetFlag(subCommand, "upstream-versions", "false")
+				}
+			}
+		}
+	}
 
 	resetFlag(messageCmd, "find", "false")
 	resetFlag(messageCmd, "list", "false")

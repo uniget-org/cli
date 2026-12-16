@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitlab.com/uniget-org/cli/internal/common"
 	"gitlab.com/uniget-org/cli/internal/constants"
 )
 
@@ -445,7 +446,7 @@ func TestDeps(t *testing.T) {
 }
 
 func TestBuildVersion(t *testing.T) {
-	if buildVersion() == "" {
+	if common.GetBuildVersion() == "" {
 		t.Error("expected non-empty version")
 	}
 }

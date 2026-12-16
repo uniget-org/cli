@@ -16,6 +16,7 @@ func InitToolCmd(conf *config.Config, rootCmd *cobra.Command) {
 	initToolListCmd()
 	initToolInspectCmd()
 	initToolInstallCmd()
+	initToolDescribeCmd()
 
 	rootCmd.AddCommand(toolCmd)
 }

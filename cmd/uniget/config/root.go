@@ -17,6 +17,8 @@ func InitConfigCmd(config *config.Config, rootCmd *cobra.Command) {
 	configuration = config
 
 	configCmd.AddCommand(viewConfigCmd)
+	configCmd.AddCommand(debugConfigCmd)
+
 	rootCmd.AddCommand(configCmd)
 }
 
@@ -47,6 +49,20 @@ var viewConfigCmd = &cobra.Command{
 		}
 
 		fmt.Printf("Config: %+v\n", yamlConfig)
+
+		return nil
+	},
+}
+
+var debugConfigCmd = &cobra.Command{
+	Use:     "debug",
+	Aliases: []string{},
+	Short:   "Debug config",
+	Long:    constants.Header + "\nDebug config",
+	Args:    cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		//nolint:errcheck
+		fmt.Fprintf(cmd.OutOrStdout(), "configuration: %s\n", configuration)
 
 		return nil
 	},

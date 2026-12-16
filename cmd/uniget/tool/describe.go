@@ -1,4 +1,4 @@
-package main
+package tool
 
 import (
 	"encoding/json"
@@ -15,6 +15,7 @@ import (
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/containers"
 	"gitlab.com/uniget-org/cli/pkg/logging"
+	"gitlab.com/uniget-org/cli/pkg/net"
 	"gitlab.com/uniget-org/cli/pkg/semver"
 )
 
@@ -22,12 +23,12 @@ var describeOutput string
 var describeVersions bool
 var describeUpstreamVersions bool
 
-func initDescribeCmd() {
+func initToolDescribeCmd() {
 	describeCmd.Flags().BoolVar(&describeVersions, "versions", false, "Find available versions")
 	describeCmd.Flags().BoolVar(&describeUpstreamVersions, "upstream-versions", false, "Find upstream versions")
 	describeCmd.Flags().StringVarP(&describeOutput, "output", "o", "pretty", "Output options: pretty, json, yaml")
 
-	rootCmd.AddCommand(describeCmd)
+	toolCmd.AddCommand(describeCmd)
 }
 
 var describeCmd = &cobra.Command{
@@ -36,15 +37,14 @@ var describeCmd = &cobra.Command{
 		"d",
 		"info",
 	},
-	Short:   "Show detailed information about tools",
-	Long:    constants.Header + "\nShow detailed information about tools",
-	GroupID: "tool",
-	Args:    cobra.ExactArgs(1),
+	Short: "Show detailed information about tools",
+	Long:  constants.Header + "\nShow detailed information about tools",
+	Args:  cobra.ExactArgs(1),
 	ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
-		return tools.GetNames(), cobra.ShellCompDirectiveNoFileComp
+		return configuration.GetValidToolNames(), cobra.ShellCompDirectiveNoFileComp
 	},
 	PreRunE: func(cmd *cobra.Command, args []string) (err error) {
-		tools, err = configuration.EnsureMetadata()
+		_, err = configuration.EnsureMetadata()
 		if err != nil {
 			return logging.HandleError(err, "Failed to load metadata")
 		}
@@ -53,7 +53,7 @@ var describeCmd = &cobra.Command{
 	},
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		toolName := args[0]
-		tool, err := tools.GetByName(toolName)
+		tool, err := configuration.GetToolByName(toolName)
 		if err != nil {
 			return logging.HandleError(err, "Failed to find tool %s", toolName)
 		}
@@ -204,7 +204,7 @@ func fetchGitHubReleases(project string) ([]string, error) {
 	url := fmt.Sprintf("https://api.github.com/repos/%s/releases", project)
 	logging.Debugf("Fetching releases from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []string{}, fmt.Errorf("failed to fetch body of GitHub release: %s", err)
 	}
@@ -229,7 +229,7 @@ func fetchGitLabReleases(project string) ([]string, error) {
 	url := fmt.Sprintf("https://gitlab.com/api/v4/projects/%s/releases", projectURLEncoded)
 	logging.Debugf("Fetching releases from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []string{}, fmt.Errorf("failed to fetch body of GitLab release: %s", err)
 	}
@@ -253,7 +253,7 @@ func fetchGiteaReleases(project string) ([]string, error) {
 	url := fmt.Sprintf("https://gitea.com/api/v1/repos/%s/releases", project)
 	logging.Debugf("Fetching releases from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []string{}, fmt.Errorf("failed to fetch body of Gitea release: %s", err)
 	}
@@ -277,7 +277,7 @@ func fetchNpmReleases(project string) ([]string, error) {
 	url := fmt.Sprintf("https://registry.npmjs.com/%s", project)
 	logging.Debugf("Fetching releases from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []string{}, fmt.Errorf("failed to fetch body of npm release: %s", err)
 	}
@@ -301,7 +301,7 @@ func fetchPypiReleases(project string) ([]string, error) {
 	url := fmt.Sprintf("https://pypi.org/pypi/%s/json", project)
 	logging.Debugf("Fetching releases from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []string{}, fmt.Errorf("failed to fetch body of pypi release: %s", err)
 	}

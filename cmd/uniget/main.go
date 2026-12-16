@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 	"regexp"
-	"runtime/debug"
 	"strings"
 	"time"
 
+	"gitlab.com/uniget-org/cli/internal/common"
 	"gitlab.com/uniget-org/cli/internal/config"
 
 	"github.com/njayp/ophis"
@@ -34,7 +34,7 @@ var (
 	}
 	rootCmd = &cobra.Command{
 		Use:     constants.ProjectName,
-		Version: buildVersion(),
+		Version: common.GetBuildVersion(),
 		Short:   constants.Header + constants.Slogan,
 		Example: `  Quickstart
     Download metadata: uniget update
@@ -119,20 +119,6 @@ var (
 	}
 )
 
-func buildVersion() string {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return "unknown"
-	}
-
-	version := info.Main.Version
-	if version == "" || version == "(devel)" {
-		version = "main"
-	}
-
-	return version
-}
-
 func initCommands() {
 	rootCmd.AddGroup(&cobra.Group{
 		ID:    "tool",
@@ -156,16 +142,12 @@ func initCommands() {
 	})
 
 	initCronCmd()
-	initDebugCmd()
-	initDescribeCmd()
 	initEnvCmd()
 	initGenerateCmd()
 	initHealthcheckCmd()
 	initHooksCmd()
 	initImportCmd()
-	initInspectCmd()
 	initInstallCmd()
-	initListCmd()
 	initManpagesCmd()
 	initMetadataCmd()
 	initMessageCmd()
@@ -187,6 +169,32 @@ func initCommands() {
 	cmdreg.InitRegCmd(configuration, rootCmd)
 	cmdsource.InitSourcesCmd(configuration, rootCmd)
 	cmdtool.InitToolCmd(configuration, rootCmd)
+
+	for _, command := range rootCmd.Commands() {
+		if command.Use == "tool" {
+			for _, subCommand := range command.Commands() {
+				if subCommand.Use == "describe" {
+					//subCommand.GroupID = "tool"
+					rootCmd.AddCommand(subCommand)
+				}
+				if subCommand.Use == "inspect" {
+					//subCommand.GroupID = "tool"
+					rootCmd.AddCommand(subCommand)
+				}
+				if subCommand.Use == "list" {
+					//subCommand.GroupID = "tool"
+					rootCmd.AddCommand(subCommand)
+				}
+			}
+		}
+		if command.Use == "config" {
+			for _, subCommand := range command.Commands() {
+				if subCommand.Use == "debug" {
+					rootCmd.AddCommand(subCommand)
+				}
+			}
+		}
+	}
 }
 
 func main() {

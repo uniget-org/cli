@@ -13,7 +13,7 @@ func TestInspect(t *testing.T) {
 		Version: "1.7.1",
 		Binary:  "jq",
 	}
-	tools.Tools = append(tools.Tools, tool)
+	configuration.Tools = append(configuration.Tools, tool)
 
 	tt := []cobraTest{
 		{

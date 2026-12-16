@@ -3,8 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"regexp"
 	"strings"
@@ -12,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"gitlab.com/uniget-org/cli/internal/constants"
 	"gitlab.com/uniget-org/cli/pkg/logging"
+	"gitlab.com/uniget-org/cli/pkg/net"
 
 	glamour "charm.land/glamour/v2"
 )
@@ -121,38 +120,6 @@ var releaseNotesCmd = &cobra.Command{
 	},
 }
 
-func fetchURL(url string) ([]byte, error) {
-	logging.Debugf("Fetching %s", url)
-
-	client := &http.Client{}
-	req, err := http.NewRequest("GET", url, nil)
-	if err != nil {
-		return []byte{}, fmt.Errorf("failed to create request: %s", err)
-	}
-	req.Header.Set("User-Agent", fmt.Sprintf("%s/%s", constants.ProjectName, buildVersion()))
-	resp, err := client.Do(req) // #nosec G704 -- Called from internal functions with controlled URLs
-	if err != nil {
-		return []byte{}, fmt.Errorf("failed fetch url: %s", err)
-	}
-	defer func() {
-		err := resp.Body.Close()
-		if err != nil {
-			logging.Warning.Printfln("failed to close response body: %s", err)
-		}
-	}()
-
-	if resp.StatusCode >= 400 {
-		return []byte{}, fmt.Errorf("failed to fetch url: %s", resp.Status)
-	}
-
-	bodyBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return []byte{}, fmt.Errorf("failed to read url: %s", err)
-	}
-
-	return bodyBytes, nil
-}
-
 func fetchBodyFromGitHubRelease(project string, versionTag string) ([]byte, error) {
 	if len(os.Getenv("GITHUB_TOKEN")) == 0 {
 		logging.Warning.Printfln("GITHUB_TOKEN is not set. You may experience failed requests due to rate limiting.")
@@ -161,7 +128,7 @@ func fetchBodyFromGitHubRelease(project string, versionTag string) ([]byte, erro
 	url := fmt.Sprintf("https://api.github.com/repos/%s/releases/tags/%s", project, versionTag)
 	logging.Debugf("Fetching release notes from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []byte{}, fmt.Errorf("failed to fetch body of GitHub release: %s", err)
 	}
@@ -174,7 +141,7 @@ func fetchBodyFromGitLabRelease(project string, versionTag string) ([]byte, erro
 	url := fmt.Sprintf("https://gitlab.com/api/v4/projects/%s/releases/%s", projectURLEncoded, versionTag)
 	logging.Debugf("Fetching release notes from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []byte{}, fmt.Errorf("failed to fetch body of GitLab release: %s", err)
 	}
@@ -186,7 +153,7 @@ func fetchBodyFromGiteaRelease(project string, versionTag string) ([]byte, error
 	url := fmt.Sprintf("https://gitea.com/api/v1/repos/%s/releases/tags/%s", project, versionTag)
 	logging.Debugf("Fetching release notes from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []byte{}, fmt.Errorf("failed to fetch body of Gitea release: %s", err)
 	}
@@ -213,7 +180,7 @@ func fetchBodyFromNpm(project string, versionTag string) ([]byte, error) {
 	url := fmt.Sprintf("https://registry.npmjs.com/%s/%s", project, versionTag)
 	logging.Debugf("Fetching release notes from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []byte{}, fmt.Errorf("failed to fetch body from npm: %s", err)
 	}
@@ -246,7 +213,7 @@ func fetchBodyFromPypi(project string, versionTag string) ([]byte, error) {
 	url := fmt.Sprintf("https://pypi.org/pypi/%s/%s/json", project, versionTag)
 	logging.Debugf("Fetching release notes from %s", url)
 
-	bodyBytes, err := fetchURL(url)
+	bodyBytes, err := net.FetchURL(url)
 	if err != nil {
 		return []byte{}, fmt.Errorf("failed to fetch body from pypi: %s", err)
 	}
