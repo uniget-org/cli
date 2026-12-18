@@ -5,7 +5,7 @@ FROM ghcr.io/uniget-org/tools/goreleaser:2.20.6@sha256:f0823c0033e94c849bacd4cc5
 FROM ghcr.io/uniget-org/tools/cosign:3.1.6@sha256:c84dd4ac6e6abe7ed75ff030d927d772ac4759e2e51822452b4c0413cca3c96a AS uniget-cosign
 FROM ghcr.io/uniget-org/tools/syft:1.57.2@sha256:07ab16a6c7c32d1332dbd4717e65ffebffe9ad766e4e4378748cf1f74e0f4e5e AS uniget-syft
 FROM ghcr.io/uniget-org/tools/gh:2.107.0@sha256:0d222a229ca5275c010e31b98b4c7211f5104c1856d4ff3614216a6f172c521a AS uniget-gh
-FROM ghcr.io/uniget-org/tools/glab:1.138.0@sha256:d8c362ca4c80e2fd21dcb3068580c4144361184d51bd940a9cfd1de4bdeffdf5 AS uniget-glab
+FROM ghcr.io/uniget-org/tools/glab:1.140.0@sha256:8f3a911e52e442e3bad53dab0d703b234afb0c0cd942776f4c801b689ee4f878 AS uniget-glab
 FROM ghcr.io/uniget-org/tools/jq:1.8.2@sha256:346380fefb2967af66774cb15a1df991b7df546ee4d58fd0d73c3d8e985c6b5f AS uniget-jq
 FROM ghcr.io/uniget-org/tools/gosec:2.30.0@sha256:01e3d6135280936caa2a8231971d35b9fa1b7b6da63cd09ad00e15af629af682 AS uniget-gosec
 FROM ghcr.io/uniget-org/tools/golangci-lint:2.16.0@sha256:21aea758df355568f39c46fd7b4ded0705e328b8df66977f44396ee65a8b213b AS lint-base
