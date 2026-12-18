@@ -9,6 +9,7 @@ lint:
   rules:
   - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
   - if: $CI_COMMIT_TAG =~ /^v/
+  - if: $CI_COMMIT_BRANCH =~ /^v/
   - if: $CI_MERGE_REQUEST_ID
   extends:
   - .docker
@@ -20,6 +21,7 @@ test:
   rules:
   - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
   - if: $CI_COMMIT_TAG =~ /^v/
+  - if: $CI_COMMIT_BRANCH =~ /^v/
   - if: $CI_MERGE_REQUEST_ID
   extends:
   - .docker
@@ -33,6 +35,7 @@ cli_test:
   rules:
   - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
   - if: $CI_COMMIT_TAG =~ /^v/
+  - if: $CI_COMMIT_BRANCH =~ /^v/
   - if: $CI_MERGE_REQUEST_ID
   extends:
   - .docker
@@ -44,6 +47,7 @@ fmt:
   rules:
   - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
   - if: $CI_COMMIT_TAG =~ /^v/
+  - if: $CI_COMMIT_BRANCH =~ /^v/
   - if: $CI_MERGE_REQUEST_ID
   extends:
   - .docker
