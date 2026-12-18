@@ -9,7 +9,7 @@ FROM ghcr.io/uniget-org/tools/glab:1.138.0@sha256:d8c362ca4c80e2fd21dcb3068580c4
 FROM ghcr.io/uniget-org/tools/jq:1.8.2@sha256:346380fefb2967af66774cb15a1df991b7df546ee4d58fd0d73c3d8e985c6b5f AS uniget-jq
 FROM ghcr.io/uniget-org/tools/gosec:2.30.0@sha256:01e3d6135280936caa2a8231971d35b9fa1b7b6da63cd09ad00e15af629af682 AS uniget-gosec
 FROM ghcr.io/uniget-org/tools/golangci-lint:2.16.0@sha256:21aea758df355568f39c46fd7b4ded0705e328b8df66977f44396ee65a8b213b AS lint-base
-FROM golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS latest-golang
+FROM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS latest-golang
 FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS latest-alpine
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS latest-ubuntu2604
 
