@@ -2,7 +2,7 @@
 #check=skip=SecretsUsedInArgOrEnv
 
 FROM ghcr.io/uniget-org/tools/goreleaser:2.20.6@sha256:f0823c0033e94c849bacd4cc5ecc48b3f459a9c9b79313527dbce62aafeab9c4 AS uniget-goreleaser
-FROM ghcr.io/uniget-org/tools/cosign:3.1.6@sha256:c84dd4ac6e6abe7ed75ff030d927d772ac4759e2e51822452b4c0413cca3c96a AS uniget-cosign
+FROM ghcr.io/uniget-org/tools/cosign:3.1.7@sha256:298aae0b1dd5f7d1bf0587569f347c3f58d21db19212eb64a6c883e33c3faa26 AS uniget-cosign
 FROM ghcr.io/uniget-org/tools/syft:1.57.2@sha256:07ab16a6c7c32d1332dbd4717e65ffebffe9ad766e4e4378748cf1f74e0f4e5e AS uniget-syft
 FROM ghcr.io/uniget-org/tools/gh:2.107.0@sha256:0d222a229ca5275c010e31b98b4c7211f5104c1856d4ff3614216a6f172c521a AS uniget-gh
 FROM ghcr.io/uniget-org/tools/glab:1.138.0@sha256:d8c362ca4c80e2fd21dcb3068580c4144361184d51bd940a9cfd1de4bdeffdf5 AS uniget-glab
