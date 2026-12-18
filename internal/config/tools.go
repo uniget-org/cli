@@ -70,3 +70,30 @@ func (c *Config) GetToolByName(name string) (*tool.Tool, error) {
 
 	return results[0], nil
 }
+
+func (c *Config) GetToolsByTags(tagNames []string) (*tool.Tools, error) {
+	var toolList tool.Tools
+	for _, source := range c.MetadataSources {
+		for _, tool := range source.Content.Tools {
+			for _, tag := range tagNames {
+				if tool.HasTag(tag) {
+					toolList.Tools = append(toolList.Tools, tool)
+				}
+			}
+		}
+	}
+
+	return &toolList, nil
+}
+
+func (c *Config) ResolveDependencies(plannedTools *tool.Tools, tool *tool.Tool) error {
+	sourceName := tool.Source
+	source, ok := c.MetadataSources[sourceName]
+	if !ok {
+		return fmt.Errorf("metadata source not found: %s", sourceName)
+	}
+
+	//
+
+	return nil
+}

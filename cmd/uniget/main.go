@@ -147,7 +147,6 @@ func initCommands() {
 	initHealthcheckCmd()
 	initHooksCmd()
 	initImportCmd()
-	initInstallCmd()
 	initManpagesCmd()
 	initMetadataCmd()
 	initMessageCmd()
@@ -182,6 +181,10 @@ func initCommands() {
 					rootCmd.AddCommand(subCommand)
 				}
 				if subCommand.Use == "list" {
+					//subCommand.GroupID = "tool"
+					rootCmd.AddCommand(subCommand)
+				}
+				if subCommand.Use == "install" {
 					//subCommand.GroupID = "tool"
 					rootCmd.AddCommand(subCommand)
 				}
