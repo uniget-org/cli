@@ -247,7 +247,7 @@ func TestSetUserConfig(t *testing.T) {
 		config.PathRewriteRules[4].Abort != true {
 		t.Errorf("rule 4 is invalid: %+v", config.PathRewriteRules[4])
 	}
-	if config.PathRewriteRules[5].Source != "etc/systemd/user/" ||
+	if config.PathRewriteRules[5].Source != ".local/etc/systemd/user/" ||
 		config.PathRewriteRules[5].Target != ".config/systemd/user/" ||
 		config.PathRewriteRules[5].Abort != true {
 		t.Errorf("rule 5 is invalid: %+v", config.PathRewriteRules[5])

@@ -156,7 +156,7 @@ func (c *Config) SetUserConfig(opts ...ConfigOption) {
 			Abort:     true,
 		},
 		{
-			Source:    "etc/systemd/user/",
+			Source:    ".local/etc/systemd/user/",
 			Target:    ".config/systemd/user/",
 			Operation: "REPLACE",
 			Abort:     true,
