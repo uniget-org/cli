@@ -1,14 +1,14 @@
 #syntax=docker/dockerfile:1.29.0
 #check=skip=SecretsUsedInArgOrEnv
 
-FROM ghcr.io/uniget-org/tools/goreleaser:2.20.4@sha256:91ea5803927edaabeab8d01d7562cb4fc60fd60fb77bba26e744e8d72ab1e037 AS uniget-goreleaser
-FROM ghcr.io/uniget-org/tools/cosign:3.1.6@sha256:c84dd4ac6e6abe7ed75ff030d927d772ac4759e2e51822452b4c0413cca3c96a AS uniget-cosign
-FROM ghcr.io/uniget-org/tools/syft:1.57.2@sha256:07ab16a6c7c32d1332dbd4717e65ffebffe9ad766e4e4378748cf1f74e0f4e5e AS uniget-syft
-FROM ghcr.io/uniget-org/tools/gh:2.106.1@sha256:23c0994a167bd3435cfbea4b68db9f7c00bd40d472156f59ad320e282f1b4cd6 AS uniget-gh
-FROM ghcr.io/uniget-org/tools/glab:1.135.0@sha256:e99e04b679f78d41812d1ee0bf68d9ea583b9db846e7daa975128d78e51bfe62 AS uniget-glab
+FROM ghcr.io/uniget-org/tools/goreleaser:2.20.6@sha256:f0823c0033e94c849bacd4cc5ecc48b3f459a9c9b79313527dbce62aafeab9c4 AS uniget-goreleaser
+FROM ghcr.io/uniget-org/tools/cosign:3.1.7@sha256:298aae0b1dd5f7d1bf0587569f347c3f58d21db19212eb64a6c883e33c3faa26 AS uniget-cosign
+FROM ghcr.io/uniget-org/tools/syft:1.58.0@sha256:245ce186ecc5701e614a5f57ac4f06cd38f2dc5192d58f7bea05a35396f70149 AS uniget-syft
+FROM ghcr.io/uniget-org/tools/gh:2.108.0@sha256:d2f45ddcd10e70f37945e34004b389bacb7391712fe97880bfde690f33142848 AS uniget-gh
+FROM ghcr.io/uniget-org/tools/glab:1.140.0@sha256:8f3a911e52e442e3bad53dab0d703b234afb0c0cd942776f4c801b689ee4f878 AS uniget-glab
 FROM ghcr.io/uniget-org/tools/jq:1.8.2@sha256:346380fefb2967af66774cb15a1df991b7df546ee4d58fd0d73c3d8e985c6b5f AS uniget-jq
 FROM ghcr.io/uniget-org/tools/gosec:2.30.0@sha256:01e3d6135280936caa2a8231971d35b9fa1b7b6da63cd09ad00e15af629af682 AS uniget-gosec
-FROM ghcr.io/uniget-org/tools/golangci-lint:2.15.0@sha256:f18da029d37e65a96d3276f3f837c306b6790466b85366bb9ebfe1765f9431a5 AS lint-base
+FROM ghcr.io/uniget-org/tools/golangci-lint:2.16.0@sha256:21aea758df355568f39c46fd7b4ded0705e328b8df66977f44396ee65a8b213b AS lint-base
 FROM golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS latest-golang
 FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS latest-alpine
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS latest-ubuntu2604
